@@ -41,6 +41,10 @@ const Router = (() => {
       return { screen: 'crystals', id: null };
     }
 
+    if (clean === 'programs') {
+      return { screen: 'programs', id: null };
+    }
+
     if (clean === 'cardvault') {
       return { screen: 'cardvault', id: null };
     }

@@ -298,6 +298,18 @@ body.app-bg-off .app-motes {
   }
 }
 
+/* ── Programs page (full-bleed iframe embed; the shell's backdrop shows through) ── */
+.programs-page-frame {
+  margin: calc(-1 * var(--space-6)) calc(-1 * var(--space-5)) calc(-1 * var(--space-12));
+}
+.programs-iframe {
+  display: block;
+  width: 100%;
+  height: calc(100vh - var(--nav-height));
+  border: 0;
+  background: transparent;
+}
+
 /* ── Card Vault page (full-bleed iframe embed) ── */
 .cardvault-page-frame {
   margin: calc(-1 * var(--space-6)) calc(-1 * var(--space-5)) calc(-1 * var(--space-12));
@@ -404,9 +416,11 @@ body.app-bg-off .app-motes {
   /* keep page content clear of the bar */
   .page { padding-bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom, 0px) + var(--space-8)); }
   .crystals-page-frame,
-  .cardvault-page-frame { margin-bottom: 0; }
+  .cardvault-page-frame,
+  .programs-page-frame { margin-bottom: 0; }
   .crystals-iframe,
-  .cardvault-iframe {
+  .cardvault-iframe,
+  .programs-iframe {
     height: calc(100vh - var(--nav-height) - var(--tabbar-height) - env(safe-area-inset-bottom, 0px));
     height: calc(100dvh - var(--nav-height) - var(--tabbar-height) - env(safe-area-inset-bottom, 0px));
   }
