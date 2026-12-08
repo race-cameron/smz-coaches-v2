@@ -85,6 +85,7 @@ function balanceHTML(weeks){const n=balance(weeks);return `<div class="balance">
 /* ───────── screens ───────── */
 function render(){
   const app=$('#app');
+  document.body.classList.toggle('in-class',view.name==='class');
   if(view.name==='home')app.innerHTML=homeView();
   else if(view.name==='wizard')app.innerHTML=wizardView();
   else if(view.name==='class')app.innerHTML=classView();
@@ -95,15 +96,24 @@ function render(){
 }
 
 function homeView(){
-  let h=topbar('My Programs','Schools · Classes · Curriculum');
-  if(!S.schools.length)h+=`<div class="card-panel" style="text-align:center;padding:50px 20px"><div class="disp" style="font-size:40px">No schools yet</div><p class="muted" style="font-size:17px;margin:8px 0 22px">Start by adding the school you coach at. Setup takes about 2 minutes.</p><button class="btn" data-act="new">+ Add a school</button></div>`;
+  let h=`<div class="ctop"><div class="crumbs"><div class="eyebrow">Your schools and classes</div><h1 class="disp">My Programs</h1></div><button class="gear" data-act="settings" aria-label="Settings">⚙︎</button></div>`;
+  if(!S.schools.length)h+=`<div class="sec" style="text-align:center;padding:46px 20px"><div class="disp" style="font-size:40px">No classes yet</div><p class="muted" style="font-size:16px;margin:8px 0 22px">Add the school you coach at and set up your first 10-week program.</p><button class="btn" data-act="new">+ Add a class</button></div>`;
   else{
+    h+=`<div class="tiles">`;
     S.schools.forEach(s=>s.classes.forEach(c=>{const done=c.weeks.filter(w=>w.done).length,wk=c.weeks[Math.min(done,WEEKS-1)],g=G[wk.game];
-      h+=`<div class="card-panel school" data-open="${s.id}|${c.id}"><div class="badge disp">${esc(s.name.slice(0,3).toUpperCase())}</div><div class="prog"><div class="eyebrow">${esc(c.name)} · ${AGES[c.age]} · ${c.kids.length} Super Moverz</div><h2 class="disp">${esc(s.name)}</h2>
-      <div class="muted" style="font-weight:700;margin-top:6px">${done>=WEEKS?'Program complete 🎉':`Week ${done+1} of 10 · ${g?esc(g.name)+' · '+POWERS[g.p]:'game not chosen yet'}`}</div><div class="bar"><i style="width:${done*10}%"></i></div></div><span class="disp" style="font-size:40px;color:var(--gold)">›</span></div>`}));
-    h+=`<button class="ghost" data-act="new" style="margin-top:6px">+ Add another school or class</button><div class="home-tools"><button class="ghost" data-act="backup">💾 Back up my schools</button><button class="ghost" data-act="restore">📂 Load a backup</button><span class="muted" style="align-self:center;font-size:13px">Saves everything to one file, so nothing is lost if this device breaks.</span></div>`;
+      h+=`<button class="tile" data-open="${s.id}|${c.id}"><div class="t1">${g&&g.img&&done<WEEKS?`<img class="gimg" src="${g.img}" alt="">`:''}<div style="flex:1;min-width:0"><h2 class="disp">${esc(s.name)}</h2><div class="meta">${esc(c.name)} · ${AGES[c.age]} · ${c.kids.length} kids</div></div><span class="disp" style="font-size:36px;color:var(--gold)">›</span></div>
+      <div class="nextg">${done>=WEEKS?'Program complete 🎉':`Week ${done+1} · ${g?esc(g.name):'no game yet'}`}${g&&done<WEEKS?` <span style="color:${PCOL[g.p]}">· ${POWERS[g.p]}</span>`:''}</div><div class="bar"><i style="width:${done*10}%"></i></div></button>`}));
+    h+=`<button class="tile add" data-act="new">+ Add a class</button></div>`;
   }
   return `<div>${h}</div>`;
+}
+function settingsView(){
+  const o=document.createElement('div');o.className='ov center';
+  o.innerHTML=`<div class="box" style="max-width:560px"><button class="x" data-x>×</button><div class="eyebrow">Settings</div><h2 class="disp" style="margin:2px 0 14px;font-size:40px">This device</h2>
+    <button class="mrow" data-sact="backup"><span class="ic">💾</span><span class="tx"><b>Back up my programs</b><small>Saves every class, card and picture to one file.</small></span><span class="go">›</span></button>
+    <button class="mrow" data-sact="restore"><span class="ic">📂</span><span class="tx"><b>Load a backup</b><small>Bring programs back from a backup file.</small></span><span class="go">›</span></button>
+    <p class="muted" style="margin:6px 0 0;font-size:13px">Programs are saved on this device only. Back up at the end of every week.</p></div>`;
+  o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-x]')){o.remove();return}const b=e.target.closest('[data-sact]');if(b){o.remove();b.dataset.sact==='backup'?backup():restore()}});document.body.appendChild(o);
 }
 
 /* setup wizard: 1 school · 2 class · 3 students · 4 curriculum */
@@ -200,17 +210,62 @@ function autofill(weeks){
 }
 
 /* the class: this week · season · cards */
+const CB=[['today','Today','<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M10 8.5l5 3.5-5 3.5z"/></svg>'],['season','Season','<svg viewBox="0 0 24 24"><path d="M4 18c3-1 4-5 8-5s5 4 8 3"/><circle cx="4" cy="18" r="1.6"/><circle cx="12" cy="13" r="1.6"/><circle cx="20" cy="16" r="1.6"/><path d="M12 9V4l4 1.6-4 1.6"/></svg>'],['players','Players','<svg viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="11" rx="1.5"/><rect x="13" y="4" width="8" height="11" rx="1.5"/><path d="M5 19h14"/></svg>'],['more','More','<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>']];
 function classView(){
   const s=curSchool(),c=curClass();if(!c){view={name:'home'};return homeView()}
-  const tab=view.tab||'week',done=c.weeks.filter(w=>w.done).length,wi=Math.min(done,WEEKS-1);
-  let h=topbar(s.name+' · '+c.name,AGES[c.age]+' · '+c.kids.length+' Super Moverz','home');
-  h+=journeyMap(c,wi,done);
-  h+=`<div class="tabs">${[['week','This Week'],['season','The Season'],['cards','Player Cards']].map(([k,l])=>`<button class="${tab===k?'on':''}" data-tab="${k}">${l}</button>`).join('')}</div>`;
-  if(tab==='week')h+=weekTab(c,wi,done);
-  if(tab==='season')h+=`<div class="card-panel">${curriculumEditor(c.weeks,done)}</div>`;
-  if(tab==='cards')h+=`<div class="award-head"><p class="muted" style="margin:0;font-size:15px">Tap a card to see that Super Mover's powers and how close they are to the next tier.</p><div class="row"><button class="ghost" data-act="picday">📸 Pictures</button><button class="ghost" data-act="print">🖨️ Print</button><button class="btn" data-act="wall">📺 Show everyone's cards</button></div></div><div class="grid">${c.kids.map(k=>kidTile(k,c.age,'view')).join('')}</div>`;
+  let tab=view.tab||'today';if(!CB.some(x=>x[0]===tab))tab=view.tab='today';
+  const done=c.weeks.filter(w=>w.done).length,wi=Math.min(done,WEEKS-1),complete=done>=WEEKS;
+  const needPics=c.kids.some(k=>!k.photo)&&done>=1,printWk=done>=8;
+  let h=`<div class="ctop"><button class="back" data-go="home">← Back</button><div class="crumbs"><div class="eyebrow">${esc(c.name)} · ${AGES[c.age]}</div><h1 class="disp">${esc(s.name)}</h1></div><span class="wkchip">${complete?'Complete':'Week '+(wi+1)+' of 10'}</span></div>`;
+  h+=`<nav class="classbar">${CB.map(([k,l,ic])=>`<button class="${tab===k?'on':''}" data-tab="${k}">${ic}${l}${(k==='players'&&needPics)||(k==='more'&&printWk&&!complete)?'<i class="dot"></i>':''}</button>`).join('')}</nav>`;
+  if(tab==='today')h+=todayView(c,wi,done);
+  if(tab==='season')h+=seasonView(c,wi,done);
+  if(tab==='players')h+=playersView(c,needPics);
+  if(tab==='more')h+=moreView(c,complete,printWk);
   return `<div>${h}</div>`;
 }
+function strip10(c,wi,done){
+  return `<button class="strip10" data-tab="season"><b>Week ${Math.min(done+1,10)} of 10</b><span class="dots10">${c.weeks.map((w,i)=>{const g=G[w.game];return `<i class="${w.done?'done':i===wi&&done<WEEKS?'now':''}" style="--wc:${g?PCOL[g.p]:'#666'}"></i>`}).join('')}</span><span>See the season ›</span></button>`;
+}
+let LAYOUT='cards';try{LAYOUT=localStorage.getItem('smz-programs-layout')||'cards'}catch(e){}
+function viewSwitch(){return `<span class="viewsw" role="group" aria-label="Show as"><button class="${LAYOUT==='cards'?'on':''}" data-layout="cards"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="9" rx="1"/><rect x="13" y="4" width="7" height="9" rx="1"/><rect x="4" y="15" width="7" height="5" rx="1"/><rect x="13" y="15" width="7" height="5" rx="1"/></svg>Cards</button><button class="${LAYOUT==='list'?'on':''}" data-layout="list"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>List</button></span>`}
+function pdots(k){return `<span class="pdots" aria-label="${total(k)} of 15 boxes">${[0,1,2,3,4].map(p=>`<span style="--c:${PCOL[p]}">${[0,1,2].map(b=>`<i class="${b<k.scores[p]?'on':''}"></i>`).join('')}</span>`).join('')}</span>`}
+function kidRow(k,attr,tagText,cls,pc){return `<button class="lrow ${cls||''}" ${attr} style="--pc:${pc||'#facc15'}"><img class="face lthumb" data-kid="${k.id}" data-scale="0.18" alt="">${k.photo?'':`<span class="lnum">${k.num}</span>`}<span class="ltx"><b>Player ${k.num}</b><small>${TIERS[k.tier].toUpperCase()} · ${total(k)}/15</small></span>${pdots(k)}${tagText!=null?`<span class="tag">${tagText}</span>`:''}</button>`}
+function head(title,line){return `<div class="sec-head"><h2 class="disp">${title}</h2><p>${line}</p></div>`}
+function seasonView(c,wi,done){
+  if(view.edit)return `<div class="sec-head" style="display:flex;align-items:flex-end;justify-content:space-between;gap:12px"><div><h2 class="disp">Edit season</h2><p>Drag games onto the weeks. Two games for every power keeps the season balanced.</p></div><button class="btn" data-act="doneseason" style="flex:none">Done ✓</button></div><div class="sec">${curriculumEditor(c.weeks,done)}</div>`;
+  const n=balance(c.weeks),ok=n.every(x=>x===2);
+  return head('Season','Your 10-week plan. Each game powers up one crystal.')+journeyMap(c,wi,done)+`<div class="sec"><div class="sec-title"><h3 class="disp">Power balance</h3><span class="muted">${ok?'Every power has 2 games ✓':'Aim for 2 games per power'}</span></div>${balanceHTML(c.weeks)}</div><div class="mainact"><button class="btn" data-act="editseason">✎ Edit season</button></div>`;
+}
+function playersView(c,needPics){
+  const miss=c.kids.filter(k=>!k.photo).length;
+  return head('Players','Every Super Mover\'s card. Tap a card to see their powers.')+
+    (needPics?`<div class="notice"><span style="font-size:24px">📸</span><b>${miss} card${miss>1?'s':''} still need${miss>1?'':'s'} a picture.</b></div>`:'')+
+    `<div class="sec-title" style="justify-content:flex-end">${viewSwitch()}</div>`+
+    (LAYOUT==='list'?`<div class="list">${c.kids.map(k=>kidRow(k,`data-kidtap="${k.id}" data-mode="view"`,null)).join('')}</div>`:`<div class="grid small">${c.kids.map(k=>kidTile(k,c.age,'view')).join('')}</div>`)+
+    (miss?`<div class="mainact"><button class="btn" data-act="picday">📸 Add pictures</button></div>`:'');
+}
+function moreView(c,complete,printWk){
+  const row=(act,ic,title,sub,badge,off)=>`<button class="mrow ${off?'off':''}" data-act="${act}"><span class="ic">${ic}</span><span class="tx"><b>${title}</b><small>${sub}</small></span>${badge?`<span class="badge2">${badge}</span>`:''}<span class="go">›</span></button>`;
+  return head('More','Tools you only need sometimes.')+`<div class="sec">`+
+    row('print','🖨️','Print cards','Every kid\'s card with the boxes earned so far.',printWk&&!complete?'PRINT WEEK':'')+
+    row('wall','📺','Show everyone\'s cards','Put the whole class\'s cards up on the big screen.')+
+    row('classdetails','✏️','Class details','Change the class name or age group.')+
+    row('nextprog','➡️','Start the next program',complete?'Every kid keeps their card, tier and boxes.':'Available after week 10.','',!complete)+
+    `</div>`;
+}
+function classDetails(){
+  const c=curClass();const o=document.createElement('div');o.className='ov center';
+  o.innerHTML=`<div class="box" style="max-width:560px"><button class="x" data-x>×</button><div class="eyebrow">Class details</div><h2 class="disp" style="margin:2px 0 14px;font-size:40px">${esc(c.name)}</h2>
+    <div class="field"><label>Class name</label><input class="input" id="cd-name" value="${esc(c.name)}"></div>
+    <div class="field"><label>Age group</label><div class="chips">${AGES.map((a,i)=>`<button class="chip ${c.age===i?'on':''}" data-cdage="${i}">${a}</button>`).join('')}</div></div>
+    <button class="btn" data-cdsave>Save</button></div>`;
+  let age=c.age;
+  o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-x]')){o.remove();return}const b=e.target.closest('[data-cdage]');if(b){age=+b.dataset.cdage;o.querySelectorAll('[data-cdage]').forEach(x=>x.classList.toggle('on',x===b))}
+    if(e.target.closest('[data-cdsave]')){c.name=o.querySelector('#cd-name').value.trim()||c.name;c.age=age;save();cache.clear();o.remove();render();toast('Class details saved.')}});
+  document.body.appendChild(o);
+}
+
 function journeyMap(c,wi,done){
   const W=980,H=250,pts=c.weeks.map((w,i)=>[60+i*(W-120)/9, i%2?168:86]);
   let d='M'+pts[0][0]+' '+pts[0][1];for(let i=1;i<pts.length;i++){const p=pts[i-1],q=pts[i],mx=(p[0]+q[0])/2;d+=` C${mx} ${p[1]} ${mx} ${q[1]} ${q[0]} ${q[1]}`}
@@ -219,25 +274,23 @@ function journeyMap(c,wi,done){
   ${c.weeks.map((w,i)=>{const g=G[w.game],st=w.done?'done':i===wi&&done<WEEKS?'now':i>wi?'lock':'';return `<button class="node ${st}" data-node="${i}" style="left:${pts[i][0]/W*100}%;top:${pts[i][1]/H*100}%;--wc:${g?PCOL[g.p]:'#666'}"><span class="ring"></span><div class="slot">${g&&i<=wi?gameArt(w.game):`<img src="${A.back}" alt="">`}${i>wi?'<span class="q">?</span>':''}</div><small>WEEK ${i+1}</small></button>`}).join('')}</div></div>`;
 }
 let bonusPower=null;
-function weekTab(c,wi,done){
-  if(done>=WEEKS){const lv=c.weeks.reduce((a,w)=>a+w.earned.length,0);return `<div class="card-panel" style="text-align:center;padding:36px 20px"><div class="eyebrow">${esc(curSchool().name)} · ${esc(c.name)}</div><div class="disp" style="font-size:clamp(46px,7vw,72px);color:var(--gold);line-height:1;margin:6px 0">Program complete!</div>
-    <div class="sum"><div><b>10</b><span>GAMES PLAYED</span></div><div><b>${lv}</b><span>LEVELS EARNED</span></div><div><b>${c.rankups||0}</b><span>RANK UPS</span></div></div>
-    <div class="row" style="justify-content:center;margin-top:18px"><button class="ghost" data-act="wall">📺 Show everyone's cards</button><button class="ghost" data-act="print">🖨️ Print cards</button><button class="btn" data-act="nextprog">Start the next program →</button></div>
-    <p class="muted" style="margin:14px 0 0">The next program keeps every kid's card, tier and boxes.</p></div>`}
+function todayView(c,wi,done){
+  if(done>=WEEKS){const lv=c.weeks.reduce((a,w)=>a+w.earned.length,0);return head('Today','This program is finished.')+`<div class="sec" style="text-align:center;padding:30px 18px"><div class="disp" style="font-size:clamp(44px,7vw,66px);color:var(--gold);line-height:1">Program complete!</div>
+    <div class="sum"><div><b>10</b><span>GAMES PLAYED</span></div><div><b>${lv}</b><span>LEVELS EARNED</span></div><div><b>${c.rankups||0}</b><span>RANK UPS</span></div></div></div>${strip10(c,wi,done)}<div class="mainact"><button class="btn" data-act="nextprog">Start the next program →</button></div>`}
   const w=c.weeks[wi],g=G[w.game];
-  if(!g)return `<div class="card-panel" style="text-align:center;padding:40px"><div class="disp" style="font-size:40px">No game picked for week ${wi+1}</div><p class="muted">Choose one in The Season tab.</p><button class="btn" data-tab="season">Go to The Season</button></div>`;
-  const pc=PCOL[g.p],earned=new Set(w.earned),noPic=c.kids.filter(k=>!k.photo).length;
-  let h='';
-  if(noPic&&wi>=1)h+=`<div class="banner"><span class="em">📸</span><div><b>${wi===1?'Picture day!':'Pictures still needed'}</b><span>${noPic} of ${c.kids.length} cards still need a picture.</span></div><button class="btn" data-act="picday">Add pictures</button></div>`;
-  if(wi>=8)h+=`<div class="banner"><span class="em">🖨️</span><div><b>Print week</b><span>Cards print with whatever boxes each kid has right now.</span></div><button class="btn" data-act="print">Print cards</button></div>`;
-  h+=`<div class="hero" style="--hc:${pc}"><div class="gslot">${g.img?`<img class="gcard" src="${g.img}" alt="${esc(g.name)} game card">`:''}</div><div><div class="eyebrow" style="color:${pc}">Week ${wi+1} of 10 · this week's power-up game</div><h2 class="disp">${esc(g.name)}</h2>
-    <span class="power-pill"><img src="${A.icons[g.p]}" alt="">POWERS UP ${POWERS[g.p].toUpperCase()}</span>
-    <div class="moves"><b>WHAT WE'RE LOOKING FOR</b>${esc(g.obj||g.focus||'')}</div>
-    <div class="row"><button class="btn" data-act="gameday">▶ Start the game</button><button class="ghost" data-act="show">📺 Show the class</button></div></div></div>`;
-  h+=`<div class="award-head"><div><div class="eyebrow">After the game</div><h3 class="disp">Tap every Super Mover who played it right</h3></div><div class="row"><span class="count">${earned.size} / ${c.kids.length} EARNED +1 ${POWERS[g.p].toUpperCase()}</span><button class="ghost" data-act="all" style="min-height:44px">Everyone earned it</button></div></div>`;
-  h+=`<div class="bonusbar"><b style="margin-right:4px">⭐ Bonus box:</b>${bonusPower===null?`<span class="muted">for a Super Mover who went above and beyond.</span><button class="chip" data-act="bonus-on">Give a bonus</button>`:`${POWERS.map((p,i)=>`<button class="chip ${bonusPower===i?'on':''}" data-bp="${i}"><img src="${A.icons[i]}" alt="">${p}</button>`).join('')}<span class="muted">then tap a card</span><button class="chip" data-act="bonus-off">Done</button>`}</div>`;
-  h+=`<div class="grid" id="award-grid" style="--pc:${pc}">${c.kids.map(k=>{const full=k.scores[g.p]>=3&&!earned.has(k.id);return `<button class="pc ${earned.has(k.id)?'earned':''} ${full?'full':''}" data-award="${k.id}" style="--pc:${pc}"><img class="face" data-kid="${k.id}" alt="Player ${k.num}">${k.photo?'':`<span class="num"><b>${k.num}</b><small>NO PICTURE YET</small></span>`}<span class="tag">${earned.has(k.id)?'+1 '+POWERS[g.p].toUpperCase():full?POWERS[g.p].toUpperCase()+' FULL':'TAP IF EARNED'}</span></button>`}).join('')}</div>`;
-  h+=`<div class="wiz-foot"><span class="muted" style="align-self:center">Tap a card again to undo.</span><button class="btn" data-act="endweek">Finish week ${wi+1} →</button></div>`;
+  if(!g)return head('Today','Week '+(wi+1)+' of 10.')+`<div class="sec" style="text-align:center;padding:36px 18px"><div class="disp" style="font-size:36px">No game picked for week ${wi+1}</div><p class="muted">Pick one in the Season section.</p></div><div class="mainact"><button class="btn" data-act="editseason">Pick a game</button></div>`;
+  const pc=PCOL[g.p],earned=new Set(w.earned);
+  let h=head('Today','Run this week\'s class: play the game, then mark who earned it.')+strip10(c,wi,done);
+  h+=`<div class="sec" style="--hc:${pc};border-color:${pc}88"><div class="hero2"><div>${g.img?`<img class="gcard" src="${g.img}" alt="${esc(g.name)} game card">`:''}</div><div><div class="eyebrow" style="color:${pc}">This week's game</div><h3 class="disp">${esc(g.name)}</h3>
+    <span class="power-pill" style="--hc:${pc}"><img src="${A.icons[g.p]}" alt="">POWERS UP ${POWERS[g.p].toUpperCase()}</span>
+    <details class="lookfor"><summary>WHAT WE'RE LOOKING FOR</summary><p>${esc(g.obj||g.focus||'')}</p></details>
+    <div class="mini-act"><button class="ghost" data-act="show" style="min-height:46px">📺 Show the class</button><button class="ghost" data-act="gameday" style="min-height:46px;border-color:${pc}">▶ Start the game</button></div></div></div></div>`;
+  h+=`<div class="sec"><div class="sec-title"><div><h3 class="disp">Who earned +1 ${POWERS[g.p]}?</h3><span class="muted">Tap each Super Mover who played it fair, safe and right.</span></div><span class="row" style="gap:12px"><span class="count">${earned.size} / ${c.kids.length}</span>${viewSwitch()}</span></div>
+    <div class="mini-act" style="margin-bottom:14px"><button class="chip" data-act="all">✓ Everyone earned it</button>${bonusPower===null?`<button class="chip" data-act="bonus-on">⭐ Give a bonus</button>`:`${POWERS.map((p,i)=>`<button class="chip ${bonusPower===i?'on':''}" data-bp="${i}"><img src="${A.icons[i]}" alt="">${p}</button>`).join('')}<button class="chip" data-act="bonus-off">Done</button>`}</div>
+    ${bonusPower!==null?`<p class="muted" style="margin:-4px 0 12px">Bonus mode: pick a power, then tap a card.</p>`:''}
+    ${LAYOUT==='list'?`<div class="list award" id="award-grid">${c.kids.map(k=>{const e=earned.has(k.id),full=k.scores[g.p]>=3&&!e;return kidRow(k,`data-award="${k.id}"`,e?'+1 '+POWERS[g.p].toUpperCase():full?'FULL':'TAP IF EARNED',(e?'earned':'')+' '+(full?'full':''),pc)}).join('')}</div>`
+    :`<div class="grid small" id="award-grid" style="--pc:${pc}">${c.kids.map(k=>{const full=k.scores[g.p]>=3&&!earned.has(k.id);return `<button class="pc ${earned.has(k.id)?'earned':''} ${full?'full':''}" data-award="${k.id}" style="--pc:${pc}"><img class="face" data-kid="${k.id}" alt="Player ${k.num}">${k.photo?'':`<span class="num"><b>${k.num}</b></span>`}<span class="tag">${earned.has(k.id)?'+1 '+POWERS[g.p].toUpperCase():full?'FULL':'TAP IF EARNED'}</span></button>`}).join('')}</div>`}</div>`;
+  h+=`<div class="mainact"><button class="btn" data-act="endweek">Finish week ${wi+1} →</button></div>`;
   return h;
 }
 
@@ -261,11 +314,12 @@ async function refreshKid(kid,p,label){
   const g=G[c.weeks[c.weeks.filter(w=>w.done).length].game];const earned=c.weeks[c.weeks.filter(w=>w.done).length].earned.includes(kid.id);
   btn.classList.toggle('earned',earned);btn.style.setProperty('--pc',PCOL[p]);
   btn.querySelector('.tag').textContent=earned?'+1 '+POWERS[g.p].toUpperCase():'TAP IF EARNED';
-  btn.querySelector('img.face').src=await cardURL(kid,c.age,.4);
+  const pd=btn.querySelector('.pdots');if(pd){pd.outerHTML=pdots(kid);const sm=btn.querySelector('.ltx small');if(sm)sm.textContent=TIERS[kid.tier].toUpperCase()+' · '+total(kid)+'/15'}
+  const fi=btn.querySelector('img.face');fi.src=await cardURL(kid,c.age,+(fi.dataset.scale||.4));
   const ic=document.createElement('img');ic.className='pop';ic.src=A.icons[p];btn.appendChild(ic);
   const pl=document.createElement('span');pl.className='plus';pl.style.setProperty('--pc',PCOL[p]);pl.textContent=label;btn.appendChild(pl);
   setTimeout(()=>{ic.remove();pl.remove()},1000);
-  const cnt=document.querySelector('.count');if(cnt){const w=c.weeks[c.weeks.filter(w=>w.done).length];cnt.textContent=w.earned.length+' / '+c.kids.length+' EARNED +1 '+POWERS[g.p].toUpperCase()}
+  const cnt=document.querySelector('.count');if(cnt){const w=c.weeks[c.weeks.filter(w=>w.done).length];cnt.textContent=w.earned.length+' / '+c.kids.length}
 }
 async function checkRank(kid){
   if(total(kid)<15)return;const c=curClass();
@@ -415,7 +469,7 @@ document.addEventListener('click',e=>{
   const t=e.target.closest('button,[data-open]');if(!t||t.closest('.ov,.rankup,.wall,.gday'))return;
   const d=t.dataset;
   if(d.go)go({name:d.go});
-  else if(d.open){const[s,c]=d.open.split('|');go({name:'class',school:s,cls:c,tab:'week'})}
+  else if(d.open){const[s,c]=d.open.split('|');go({name:'class',school:s,cls:c,tab:'today'})}
   else if(d.act==='new')newWizard();
   else if(d.wiz){const n=W.step+(+d.wiz);if(n===1&&!W.school.trim()){toast('Type the school name first.');return}W.step=n;render();window.scrollTo(0,0)}
   else if(d.age){W.age=+d.age;render()}
@@ -430,8 +484,13 @@ document.addEventListener('click',e=>{
   else if(d.act==='autofill'){autofill(weeksNow());changed()}
   else if(d.act==='finish'){if(W.weeks.some(w=>!w.game)&&!confirm('Some weeks have no game yet. You can pick them later. Start anyway?'))return;
     let s=S.schools.find(x=>x.name.toLowerCase()===W.school.trim().toLowerCase());if(!s){s={id:uid(),name:W.school.trim(),classes:[]};S.schools.push(s)}
-    const c={id:uid(),name:W.cls.trim()||'Program',age:W.age,kids:W.kids,weeks:W.weeks};s.classes.push(c);save();W=null;go({name:'class',school:s.id,cls:c.id,tab:'week'});toast('Program started. Week 1 is ready!')}
-  else if(d.tab){view.tab=d.tab;bonusPower=null;render()}
+    const c={id:uid(),name:W.cls.trim()||'Program',age:W.age,kids:W.kids,weeks:W.weeks};s.classes.push(c);save();W=null;go({name:'class',school:s.id,cls:c.id,tab:'today'});toast('Program started. Week 1 is ready!')}
+  else if(d.tab){view.tab=d.tab;view.edit=false;bonusPower=null;render();window.scrollTo(0,0)}
+  else if(d.act==='editseason'){view.tab='season';view.edit=true;render();window.scrollTo(0,0)}
+  else if(d.act==='doneseason'){view.edit=false;render();window.scrollTo(0,0)}
+  else if(d.layout){LAYOUT=d.layout;try{localStorage.setItem('smz-programs-layout',LAYOUT)}catch(e){}keepScroll(render)}
+  else if(d.act==='settings')settingsView();
+  else if(d.act==='classdetails')classDetails();
   else if(d.award)award(d.award);
   else if(d.act==='all'){const c=curClass(),w=c.weeks[c.weeks.filter(w=>w.done).length],g=G[w.game];let ranks=[];c.kids.forEach(k=>{if(!w.earned.includes(k.id)&&k.scores[g.p]<3){bump(k,g.p,1);w.earned.push(k.id);if(total(k)>=15)ranks.push(k)}});save();render();ranks.forEach(checkRank)}
   else if(d.act==='bonus-on'){bonusPower=0;render()}
@@ -445,7 +504,7 @@ document.addEventListener('click',e=>{
   else if(d.act==='backup')backup();
   else if(d.act==='restore')restore();
   else if(d.act==='gameday')gameDay();
-  else if(d.node!==undefined){const c=curClass(),i=+d.node,done=c.weeks.filter(w=>w.done).length;if(i>Math.min(done,WEEKS-1)){toast('Week '+(i+1)+' is still a surprise! Coaches can see it in The Season tab.')}else if(c.weeks[i].done)weekRecap(i);else{view.tab='week';render()}}
+  else if(d.node!==undefined){const c=curClass(),i=+d.node,done=c.weeks.filter(w=>w.done).length;if(i>Math.min(done,WEEKS-1)){toast('Week '+(i+1)+' is still a surprise! Coaches can see it in The Season tab.')}else if(c.weeks[i].done)weekRecap(i);else{view.tab='today';render();window.scrollTo(0,0)}}
   else if(d.act==='show')showClass();
 });
 function tierOrPhoto(k){
