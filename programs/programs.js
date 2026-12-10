@@ -96,7 +96,7 @@ function render(){
 }
 
 function homeView(){
-  let h=`<div class="ctop"><div class="crumbs"><div class="eyebrow">Your schools and classes</div><h1 class="disp">My Programs</h1></div><button class="gear" data-act="settings" aria-label="Settings">⚙︎</button></div>`;
+  let h=`<div class="ctop"><div class="crumbs"><div class="eyebrow">Your schools and classes</div><h1 class="disp">My Programs</h1></div><div class="gear-row"><button class="allcards" data-act="library">🃏 All cards</button><button class="gear" data-act="settings" aria-label="Settings">⚙︎</button></div></div>`;
   if(!S.schools.length)h+=`<div class="sec" style="text-align:center;padding:46px 20px"><div class="disp" style="font-size:40px">No classes yet</div><p class="muted" style="font-size:16px;margin:8px 0 22px">Add the school you coach at and set up your first 10-week program.</p><button class="btn" data-act="new">+ Add a class</button></div>`;
   else{
     h+=`<div class="tiles">`;
@@ -210,7 +210,7 @@ function autofill(weeks){
 }
 
 /* the class: this week · season · cards */
-const CB=[['today','Today','<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M10 8.5l5 3.5-5 3.5z"/></svg>'],['season','Season','<svg viewBox="0 0 24 24"><path d="M4 18c3-1 4-5 8-5s5 4 8 3"/><circle cx="4" cy="18" r="1.6"/><circle cx="12" cy="13" r="1.6"/><circle cx="20" cy="16" r="1.6"/><path d="M12 9V4l4 1.6-4 1.6"/></svg>'],['players','Players','<svg viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="11" rx="1.5"/><rect x="13" y="4" width="8" height="11" rx="1.5"/><path d="M5 19h14"/></svg>'],['more','More','<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>']];
+const CB=[['today','Today','<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M10 8.5l5 3.5-5 3.5z"/></svg>'],['season','Season','<svg viewBox="0 0 24 24"><path d="M4 18c3-1 4-5 8-5s5 4 8 3"/><circle cx="4" cy="18" r="1.6"/><circle cx="12" cy="13" r="1.6"/><circle cx="20" cy="16" r="1.6"/><path d="M12 9V4l4 1.6-4 1.6"/></svg>'],['players','Players','<svg viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="11" rx="1.5"/><rect x="13" y="4" width="8" height="11" rx="1.5"/><path d="M5 19h14"/></svg>'],['cards','Collection','<svg viewBox="0 0 24 24"><rect x="3" y="6" width="11" height="15" rx="1.6" transform="rotate(-8 8.5 13.5)"/><rect x="10" y="3" width="11" height="15" rx="1.6"/><path d="M15.5 8l.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3z"/></svg>'],['more','More','<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>']];
 function classView(){
   const s=curSchool(),c=curClass();if(!c){view={name:'home'};return homeView()}
   let tab=view.tab||'today';if(!CB.some(x=>x[0]===tab))tab=view.tab='today';
@@ -221,6 +221,7 @@ function classView(){
   if(tab==='today')h+=todayView(c,wi,done);
   if(tab==='season')h+=seasonView(c,wi,done);
   if(tab==='players')h+=playersView(c,needPics);
+  if(tab==='cards')h+=cardsView(c,wi,done);
   if(tab==='more')h+=moreView(c,complete,printWk);
   return `<div>${h}</div>`;
 }
@@ -469,7 +470,7 @@ document.addEventListener('click',e=>{
   const t=e.target.closest('button,[data-open]');if(!t||t.closest('.ov,.rankup,.wall,.gday'))return;
   const d=t.dataset;
   if(d.go)go({name:d.go});
-  else if(d.open){const[s,c]=d.open.split('|');go({name:'class',school:s,cls:c,tab:'today'})}
+  else if(d.open){const[s,c]=d.open.split('|');giveWeek=null;go({name:'class',school:s,cls:c,tab:'today'})}
   else if(d.act==='new')newWizard();
   else if(d.wiz){const n=W.step+(+d.wiz);if(n===1&&!W.school.trim()){toast('Type the school name first.');return}W.step=n;render();window.scrollTo(0,0)}
   else if(d.age){W.age=+d.age;render()}
@@ -485,11 +486,16 @@ document.addEventListener('click',e=>{
   else if(d.act==='finish'){if(W.weeks.some(w=>!w.game)&&!confirm('Some weeks have no game yet. You can pick them later. Start anyway?'))return;
     let s=S.schools.find(x=>x.name.toLowerCase()===W.school.trim().toLowerCase());if(!s){s={id:uid(),name:W.school.trim(),classes:[]};S.schools.push(s)}
     const c={id:uid(),name:W.cls.trim()||'Program',age:W.age,kids:W.kids,weeks:W.weeks};s.classes.push(c);save();W=null;go({name:'class',school:s.id,cls:c.id,tab:'today'});toast('Program started. Week 1 is ready!')}
-  else if(d.tab){view.tab=d.tab;view.edit=false;bonusPower=null;render();window.scrollTo(0,0)}
+  else if(d.tab){giveWeek=null;view.tab=d.tab;view.edit=false;bonusPower=null;render();window.scrollTo(0,0)}
   else if(d.act==='editseason'){view.tab='season';view.edit=true;render();window.scrollTo(0,0)}
   else if(d.act==='doneseason'){view.edit=false;render();window.scrollTo(0,0)}
   else if(d.layout){LAYOUT=d.layout;try{localStorage.setItem('smz-programs-layout',LAYOUT)}catch(e){}keepScroll(render)}
   else if(d.act==='settings')settingsView();
+  else if(d.act==='library')libraryView();
+  else if(d.cf){cardFilter=d.cf;keepScroll(render)}
+  else if(d.vgive){const c=curClass();giveCard(d.vgive,Math.min(c.weeks.filter(w=>w.done).length+1,WEEKS))}
+  else if(d.gw){const c=curClass(),now=Math.min(c.weeks.filter(w=>w.done).length+1,WEEKS);giveWeek=+d.gw===now?null:+d.gw;keepScroll(render)}
+  else if(d.vc){const c=curClass(),now=Math.min(c.weeks.filter(w=>w.done).length+1,WEEKS);if(c&&!givenOf(c)[d.vc])giveCard(d.vc,giveWeek&&giveWeek<=now?giveWeek:now);else cardSheet(d.vc)}
   else if(d.act==='classdetails')classDetails();
   else if(d.award)award(d.award);
   else if(d.act==='all'){const c=curClass(),w=c.weeks[c.weeks.filter(w=>w.done).length],g=G[w.game];let ranks=[];c.kids.forEach(k=>{if(!w.earned.includes(k.id)&&k.scores[g.p]<3){bump(k,g.p,1);w.earned.push(k.id);if(total(k)>=15)ranks.push(k)}});save();render();ranks.forEach(checkRank)}
@@ -514,6 +520,72 @@ function tierOrPhoto(k){
     <div class="row"><button class="btn" data-pic>📷 ${k.photo?'Change picture':'Add picture'}</button>${k.photo?'<button class="ghost" data-nopic>Remove picture</button>':''}</div></div>`;
   o.addEventListener('click',e=>{const b=e.target.closest('[data-tier],[data-pic],[data-nopic],[data-x]');if(e.target===o||(b&&b.dataset.x!==undefined)){o.remove();return}if(!b)return;
     if(b.dataset.tier!==undefined){k.tier=+b.dataset.tier;o.remove();render()}else if(b.dataset.pic!==undefined){o.remove();pickPhoto(k,render)}else if(b.dataset.nopic!==undefined){k.photo=null;photoDel(k.id);o.remove();render()}});
+  document.body.appendChild(o);
+}
+
+/* ───────── cards handed out ───────── */
+const VAULT=[{"id": "g:robo-shark", "game": "robo-shark", "name": "Robo Shark", "kind": "game", "p": 0, "file": "Robo_Shark.jpg", "img": "img/Robo_Shark.jpg"}, {"id": "g:crystal-capture", "game": "crystal-capture", "name": "Crystal Capture", "kind": "game", "p": 0, "file": "Crystal_Capture.jpg", "img": "img/Crystal_Capture.jpg"}, {"id": "g:adventure-quest", "game": "adventure-quest", "name": "Adventure Quest", "kind": "game", "p": 1, "file": "Adventure_Quest.jpg", "img": "img/Adventure_Quest.jpg"}, {"id": "g:pirate-ship", "game": "pirate-ship", "name": "Pirate Ship", "kind": "game", "p": 1, "file": "Pirate_Ship.jpg", "img": "img/Pirate_Ship.jpg"}, {"id": "g:survivor", "game": "survivor", "name": "Survivor", "kind": "game", "p": 2, "file": "Survivor.jpg", "img": "img/Survivor.jpg"}, {"id": "g:royal-rescue", "game": "royal-rescue", "name": "Royal Rescue", "kind": "game", "p": 2, "file": "Royal_Rescue.jpg", "img": "img/Royal_Rescue.jpg"}, {"id": "g:sportnite", "game": "sportnite", "name": "Sportnite", "kind": "game", "p": 2, "file": "Sportnite.jpg", "img": "img/Sportnite.jpg"}, {"id": "g:charge", "game": "charge", "name": "Charge", "kind": "game", "p": 3, "file": "Charge.jpg", "img": "img/Charge.jpg"}, {"id": "g:meteor-shower", "game": "meteor-shower", "name": "Meteor Shower", "kind": "game", "p": 3, "file": "Meteor_Shower.jpg", "img": "img/Meteor_Shower.jpg"}, {"id": "g:dragon-slayer", "game": "dragon-slayer", "name": "Dragon Slayer", "kind": "game", "p": 3, "file": "Dragon_Slayer.jpg", "img": "img/Dragon_Slayer.jpg"}, {"id": "g:coco-nuts", "game": "coco-nuts", "name": "Coco-Nuts", "kind": "game", "p": 3, "file": "Coco_Nuts.jpg", "img": "img/Coco_Nuts.jpg"}, {"id": "g:troopers-vs-jedi", "game": "troopers-vs-jedi", "name": "Troopers vs. Jedi", "kind": "game", "p": 4, "file": "Troopers_vs_Jedi.jpg", "img": "img/Troopers_vs_Jedi.jpg"}, {"id": "g:super-seeker", "game": "super-seeker", "name": "Super Seeker", "kind": "game", "p": 4, "file": "Super_Seeker.jpg", "img": "img/Super_Seeker.jpg"}, {"id": "g:zorb-lord", "game": "zorb-lord", "name": "Zord Lords", "kind": "game", "p": -1, "file": "Zord_Lords.jpg", "img": "img/Zord_Lords.jpg"}, {"id": "g:volcano-blaster", "game": "volcano-blaster", "name": "Volcano Blaster", "kind": "game", "p": -1, "file": "Volcano_Blaster.jpg", "img": "img/Volcano_Blaster.jpg"}, {"id": "u:Hiro_3v", "name": "Hiro", "kind": "guardian", "p": 0, "lvl": "Level 1", "file": "Hiro_3v.jpg", "img": "img/Hiro_3v.jpg"}, {"id": "u:Hiro_1", "name": "Hiro", "kind": "guardian", "p": 0, "lvl": "Level 2", "file": "Hiro_1.jpg", "img": "img/Hiro_1.jpg"}, {"id": "u:Hiro_3", "name": "Hiro", "kind": "guardian", "p": 0, "lvl": "Level 3", "file": "Hiro_3.jpg", "img": "img/Hiro_3.jpg"}, {"id": "u:Hiro_Combo", "name": "Hiro", "kind": "guardian", "p": 0, "lvl": "Combo", "file": "Hiro_Combo.jpg", "img": "img/Hiro_Combo.jpg"}, {"id": "u:Picklefrog_3v", "name": "Mrs. Picklefrog", "kind": "guardian", "p": 1, "lvl": "Level 1", "file": "Picklefrog_3v.jpg", "img": "img/Picklefrog_3v.jpg"}, {"id": "u:Picklefrog_1", "name": "Mrs. Picklefrog", "kind": "guardian", "p": 1, "lvl": "Level 2", "file": "Picklefrog_1.jpg", "img": "img/Picklefrog_1.jpg"}, {"id": "u:Picklefrog_3", "name": "Mrs. Picklefrog", "kind": "guardian", "p": 1, "lvl": "Level 3", "file": "Picklefrog_3.jpg", "img": "img/Picklefrog_3.jpg"}, {"id": "u:Picklefrog_Combo", "name": "Mrs. Picklefrog", "kind": "guardian", "p": 1, "lvl": "Combo", "file": "Picklefrog_Combo.jpg", "img": "img/Picklefrog_Combo.jpg"}, {"id": "u:Master_Commander_3v", "name": "Master Commander", "kind": "guardian", "p": 2, "lvl": "Level 1", "file": "Master_Commander_3v.jpg", "img": "img/Master_Commander_3v.jpg"}, {"id": "u:Master_Commander_2", "name": "Master Commander", "kind": "guardian", "p": 2, "lvl": "Level 2", "file": "Master_Commander_2.jpg", "img": "img/Master_Commander_2.jpg"}, {"id": "u:Master_Commander_3", "name": "Master Commander", "kind": "guardian", "p": 2, "lvl": "Level 3", "file": "Master_Commander_3.jpg", "img": "img/Master_Commander_3.jpg"}, {"id": "u:Master_Commander_Combo", "name": "Master Commander", "kind": "guardian", "p": 2, "lvl": "Combo", "file": "Master_Commander_Combo.jpg", "img": "img/Master_Commander_Combo.jpg"}, {"id": "u:Woodsy_3v", "name": "Woodsy the Wizard", "kind": "guardian", "p": 3, "lvl": "Level 1", "file": "Woodsy_3v.jpg", "img": "img/Woodsy_3v.jpg"}, {"id": "u:Woodsy_2", "name": "Woodsy the Wizard", "kind": "guardian", "p": 3, "lvl": "Level 2", "file": "Woodsy_2.jpg", "img": "img/Woodsy_2.jpg"}, {"id": "u:Woodsy_3", "name": "Woodsy the Wizard", "kind": "guardian", "p": 3, "lvl": "Level 3", "file": "Woodsy_3.jpg", "img": "img/Woodsy_3.jpg"}, {"id": "u:Woodsy_Combo", "name": "Woodsy the Wizard", "kind": "guardian", "p": 3, "lvl": "Combo", "file": "Woodsy_Combo.jpg", "img": "img/Woodsy_Combo.jpg"}, {"id": "u:Serenity_3v", "name": "Serenity", "kind": "guardian", "p": 4, "lvl": "Level 1", "file": "Serenity_3v.jpg", "img": "img/Serenity_3v.jpg"}, {"id": "u:Serenity_2", "name": "Serenity", "kind": "guardian", "p": 4, "lvl": "Level 2", "file": "Serenity_2.jpg", "img": "img/Serenity_2.jpg"}, {"id": "u:Serenity_3", "name": "Serenity", "kind": "guardian", "p": 4, "lvl": "Level 3", "file": "Serenity_3.jpg", "img": "img/Serenity_3.jpg"}, {"id": "u:Serenity_Combo", "name": "Serenity", "kind": "guardian", "p": 4, "lvl": "Combo", "file": "Serenity_Combo.jpg", "img": "img/Serenity_Combo.jpg"}, {"id": "u:The_Void", "name": "The Void", "kind": "void", "p": -1, "lvl": "", "file": "The_Void.jpg", "img": "img/The_Void.jpg"}];   // every game card and Guardian card made so far
+const VC=Object.fromEntries(VAULT.map(v=>[v.id,v]));
+let cardFilter='all',giveWeek=null;  // giveWeek: the week new taps go into (null = this week)
+function cardCol(v){return v.p>=0?PCOL[v.p]:'#94a3b8'}
+function givenOf(c){return c.given||(c.given={})}
+function cardTile(v,c,wkNow){
+  const g=c?givenOf(c)[v.id]:null,isNow=c&&v.game&&wkNow&&c.weeks[wkNow-1]&&c.weeks[wkNow-1].game===v.game;
+  const sub=v.kind==='game'?(v.p>=0?POWERS[v.p]:'Power not set'):v.lvl;
+  return `<button class="vcard ${c?(g?'got':'not'):''}" data-vc="${v.id}" style="--vc:${cardCol(v)}">
+    <span class="vimg"><img src="${v.img}" alt="${esc(v.name)}">${g?`<span class="vstamp">✓ WK ${g}</span>`:''}${isNow&&!g?'<span class="vnow">THIS WEEK</span>':''}</span>
+    <span class="vname">${esc(v.name)}</span><span class="vsub">${esc(sub)}</span></button>`;
+}
+function cardSections(c,wkNow,filter){
+  const games=VAULT.filter(v=>v.kind==='game'),guard=VAULT.filter(v=>v.kind!=='game');
+  const keep=v=>!c||filter!=='not'||!givenOf(c)[v.id];
+  let h='';
+  if(filter!=='guardians'){const L=games.filter(keep);if(L.length)h+=`<div class="vgroup"><div class="vgh"><h3 class="disp">Game cards</h3><span>${c?games.filter(v=>givenOf(c)[v.id]).length+' of ':''}${games.length}</span></div><div class="vgrid">${L.map(v=>cardTile(v,c,wkNow)).join('')}</div></div>`}
+  if(filter!=='games'){
+    const rows=[0,1,2,3,4].map(p=>guard.filter(v=>v.p===p&&keep(v))).filter(r=>r.length);const vd=guard.filter(v=>v.kind==='void'&&keep(v));
+    if(rows.length||vd.length)h+=`<div class="vgroup"><div class="vgh"><h3 class="disp">Guardian cards</h3><span>${c?guard.filter(v=>givenOf(c)[v.id]).length+' of ':''}${guard.length}</span></div>`+
+      '<div class="vrows">'+rows.map(r=>`<div class="vrow" style="--vc:${PCOL[r[0].p]}"><div class="vrh"><img src="${A.icons[r[0].p]}" alt=""><b>${esc(r[0].name)}</b><small>${POWERS[r[0].p]}</small></div><div class="vgrid">${r.map(v=>cardTile(v,c,wkNow)).join('')}</div></div>`).join('')+
+      (vd.length?`<div class="vrow" style="--vc:#94a3b8"><div class="vrh"><b>The Void</b><small>Guardian foe</small></div><div class="vgrid">${vd.map(v=>cardTile(v,c,wkNow)).join('')}</div></div>`:'')+`</div></div>`;
+  }
+  return h||`<div class="sec" style="text-align:center;padding:30px"><div class="disp" style="font-size:30px">Every card handed out 🎉</div><p class="muted">This class has the whole collection.</p></div>`;
+}
+function cardsView(c,wi,done){
+  const gv=givenOf(c),n=Object.keys(gv).filter(id=>VC[id]).length,wkNow=Math.min(done+1,WEEKS);
+  const tw=c.weeks[wkNow-1],twCard=tw&&VAULT.find(v=>v.game&&v.game===tw.game);
+  const chip=(k,l)=>`<button class="chip ${cardFilter===k?'on':''}" data-cf="${k}">${l}</button>`;
+  const gw=giveWeek&&giveWeek<=wkNow?giveWeek:wkNow,back=gw!==wkNow;
+  const wkRow=`<div class="sec vweek ${back?'catch':''}"><div class="vwt"><b>Handing out in week</b><small>${back?'Catching up: cards you tap now go in <b>week '+gw+'</b>.':'Forgot a week? Pick it here, then tap the cards.'}</small></div>
+    <div class="vwk">${Array.from({length:WEEKS},(_,i)=>`<button class="${gw===i+1?'on':''} ${i+1===wkNow?'now':''}" data-gw="${i+1}" ${i+1>wkNow?'disabled':''}>${i+1}</button>`).join('')}</div>
+    ${back?`<button class="ghost vback" data-gw="${wkNow}">↩ Back to this week (week ${wkNow})</button>`:''}</div>`;
+  return head('Collection','Tap a card when you hand it out to this class. Tap it again to change the week.')+wkRow+
+    `<div class="sec vsum"><div class="vbig"><b class="disp">${n}</b><span>of ${VAULT.length}<br>cards handed out</span></div><div class="vbar"><i style="width:${n/VAULT.length*100}%"></i></div>
+    ${twCard&&!gv[twCard.id]&&done<WEEKS?`<div class="vtw"><img src="${twCard.img}" alt=""><span><small>Week ${wkNow} game</small><b>${esc(twCard.name)}</b></span><button class="btn" data-vgive="${twCard.id}">Hand it out ✓</button></div>`:''}</div>`+
+    `<div class="chips vchips">${chip('all','All cards')}${chip('games','Game cards')}${chip('guardians','Guardian cards')}${chip('not','Not handed out yet')}</div>`+
+    cardSections(c,wkNow,cardFilter);
+}
+function giveCard(id,wk){const c=curClass();givenOf(c)[id]=wk;save();keepScroll(render);
+  const el=document.querySelector(`.vcard[data-vc="${CSS.escape(id)}"] .vimg`);if(el)el.animate([{transform:'scale(1.12) rotate(-2deg)',boxShadow:'0 0 0 3px #facc15,0 0 40px #facc15'},{transform:'scale(1)'}],{duration:650,easing:'cubic-bezier(.2,1.4,.4,1)'});
+  toast(`<b>${esc(VC[id].name)}</b> card handed out · week ${wk}`)}
+function cardSheet(id){
+  const c=curClass(),v=VC[id],g=c?givenOf(c)[id]:null;
+  const o=document.createElement('div');o.className='ov center';
+  o.innerHTML=`<div class="box vsheet" style="--vc:${cardCol(v)}"><button class="x" data-x>×</button><img class="vsimg" src="${v.img}" alt=""><div class="vsr">
+    <div class="eyebrow">${v.kind==='game'?'Game card · '+(v.p>=0?POWERS[v.p]:'Power not set'):v.kind==='void'?'Guardian card':'Guardian card · '+v.lvl}</div><h2 class="disp">${esc(v.name)}</h2>
+    ${c?`<p class="muted" style="margin:0 0 10px">${g?'Handed out in <b style="color:#fff">week '+g+'</b>. Wrong week? Pick the right one.':'Which week did you hand it out?'}</p>
+    <div class="wkchips">${Array.from({length:WEEKS},(_,i)=>`<button class="chip ${g===i+1?'on':''}" data-vwk="${i+1}">${i+1}</button>`).join('')}</div>
+    ${g?`<button class="ghost vundo" data-vun>Not handed out</button>`:''}`:libraryLine(id)}</div></div>`;
+  o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-x]')){o.remove();return}const b=e.target.closest('[data-vwk],[data-vun]');if(!b)return;o.remove();
+    if(b.dataset.vun!==undefined){delete givenOf(c)[id];save();keepScroll(render);toast(`<b>${esc(v.name)}</b> marked not handed out`)}else giveCard(id,+b.dataset.vwk)});
+  document.body.appendChild(o);
+}
+function libraryLine(id){const who=[];S.schools.forEach(s=>s.classes.forEach(c=>{if(c.given&&c.given[id])who.push(esc(s.name)+' · '+esc(c.name)+' (wk '+c.given[id]+')')}));
+  return `<p class="muted" style="margin:4px 0 0">${who.length?'Handed out to:<br><span style="color:#fff">'+who.join('<br>')+'</span>':'Not handed out to any class yet.'}</p>`}
+function libraryView(){
+  const o=document.createElement('div');o.className='ov lib';
+  const render2=()=>{o.innerHTML=`<div class="libin"><div class="ctop"><button class="back" data-x>← Back</button><div class="crumbs"><div class="eyebrow">Every card made so far</div><h1 class="disp">All cards</h1></div></div>
+    <div class="chips vchips">${[['all','All cards'],['games','Game cards'],['guardians','Guardian cards']].map(([k,l])=>`<button class="chip ${libF===k?'on':''}" data-lf="${k}">${l}</button>`).join('')}</div>${cardSections(null,0,libF)}</div>`};
+  let libF='all';render2();
+  o.addEventListener('click',e=>{if(e.target.closest('[data-x]')){o.remove();return}const f=e.target.closest('[data-lf]');if(f){libF=f.dataset.lf;render2();return}const t=e.target.closest('[data-vc]');if(t)cardSheet(t.dataset.vc)});
   document.body.appendChild(o);
 }
 

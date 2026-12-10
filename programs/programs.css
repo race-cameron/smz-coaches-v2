@@ -466,6 +466,62 @@ button{font-family:inherit;cursor:pointer;color:inherit}
   .prow .name{width:90px;font-size:12px}
 }
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-delay:0s!important;transition-duration:.01s!important}}
+/* cards handed out */
+.vweek{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;transition:background .2s,border-color .2s}
+.vweek.catch{background:rgba(250,204,21,.12);border-color:rgba(250,204,21,.55)}
+.vwt{display:flex;flex-direction:column;min-width:200px;flex:1}.vwt>b{font-size:16px}.vwt small{color:var(--mut);font-size:13px}.vweek.catch .vwt small{color:var(--gold-light)}
+.vwk{display:flex;gap:6px;flex-wrap:wrap}
+.vwk button{width:42px;height:42px;border-radius:11px;border:1px solid #ffffff2e;background:#0b1527;color:#dbe4f0;font:inherit;font-weight:800;font-size:16px;position:relative}
+.vwk button.now:after{content:'';position:absolute;left:50%;bottom:4px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--gold)}
+.vwk button.on{background:linear-gradient(180deg,#f8e08e,var(--gold2));color:#1a1005;border-color:#fff3c4}
+.vwk button:disabled{opacity:.25}
+.vback{flex-basis:100%;min-height:44px}
+@media (max-width:640px){.vwk{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;width:100%}.vwk button{width:auto;height:38px;font-size:14px;border-radius:9px}}
+
+.vsum{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.vbig{display:flex;align-items:center;gap:10px}.vbig b{font-size:56px;line-height:.9;color:var(--gold)}.vbig span{font-size:13px;color:var(--mut);font-weight:700;line-height:1.25}
+.vbar{flex:1;min-width:140px;height:10px;border-radius:6px;background:#ffffff14;overflow:hidden}.vbar i{display:block;height:100%;background:linear-gradient(90deg,#e0a41f,#facc15);border-radius:6px}
+.vtw{flex-basis:100%;display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:rgba(250,204,21,.08);border:1px solid rgba(250,204,21,.35)}
+.vtw img{width:42px;border-radius:5px}.vtw span{flex:1;display:flex;flex-direction:column}.vtw small{color:var(--gold-light);font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.06em}.vtw b{font-size:17px}
+.vchips{margin:4px 0 14px}
+.vgroup{margin-bottom:22px}.vgh{display:flex;align-items:baseline;justify-content:space-between;margin:0 2px 10px}.vgh h3{margin:0;font-size:30px}.vgh span{color:var(--mut);font-weight:700}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:14px 12px}
+.vrow{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--vc);border-radius:16px;padding:12px;margin-bottom:12px}
+.vrh{display:flex;align-items:center;gap:8px;margin-bottom:10px}.vrh img{width:26px;height:26px}.vrh b{font-size:17px}.vrh small{color:var(--vc);font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+.vrow .vgrid{grid-template-columns:repeat(4,1fr)}
+.vrows{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));gap:0 12px}
+.vcard{border:0;background:none;color:inherit;padding:0;text-align:center;font:inherit;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}
+.vimg{position:relative;display:block;width:100%;aspect-ratio:620/825;border-radius:9px;overflow:hidden;box-shadow:0 6px 16px rgba(0,0,0,.45);transition:transform .15s,filter .2s,opacity .2s}
+.vimg img{width:100%;height:100%;object-fit:cover;display:block}
+.vcard:active .vimg{transform:scale(.96)}
+.vcard.not .vimg{filter:saturate(.35) brightness(.7);opacity:.75}
+.vcard.got .vimg{box-shadow:0 0 0 2px #facc15,0 0 18px rgba(250,204,21,.45),0 6px 16px rgba(0,0,0,.45)}
+.vstamp{position:absolute;left:50%;bottom:7px;transform:translateX(-50%);padding:3px 9px;border-radius:999px;background:#facc15;color:#1a1204;font-weight:800;font-size:11px;letter-spacing:.04em;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+.vnow{position:absolute;left:50%;top:7px;transform:translateX(-50%);padding:3px 8px;border-radius:999px;background:var(--vc);color:#fff;font-weight:800;font-size:10px;letter-spacing:.05em;white-space:nowrap;animation:vpulse 1.6s ease-in-out infinite}
+@keyframes vpulse{50%{box-shadow:0 0 0 4px rgba(255,255,255,.25)}}
+.vcard.not:has(.vnow) .vimg{filter:none;opacity:1}
+.vname{font-weight:700;font-size:13px;line-height:1.15;margin-top:4px}.vsub{font-size:11px;color:var(--mut);font-weight:600}
+.vsheet{max-width:620px;display:flex;gap:20px;align-items:flex-start}.vsimg{width:210px;border-radius:12px;box-shadow:0 0 0 2px var(--vc),0 10px 30px rgba(0,0,0,.6);flex:none}
+.vsr{flex:1;min-width:0}.vsr h2{margin:2px 0 8px;font-size:40px;line-height:1}
+.wkchips{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:12px}.wkchips .chip{justify-content:center;min-height:44px;font-size:17px}
+.vundo{width:100%}
+.gear-row{display:flex;gap:8px;align-items:center}
+.allcards{border:1px solid rgba(250,204,21,.45);background:rgba(250,204,21,.08);color:var(--gold-light);border-radius:12px;padding:0 14px;height:44px;font:inherit;font-weight:700;font-size:14px;cursor:pointer;display:flex;align-items:center;gap:6px}
+.ov.lib{align-items:flex-start;overflow:auto;background:rgba(4,9,20,.97)}.libin{width:min(980px,100%);margin:0 auto;padding:16px 18px 80px}
+@media (max-width:640px){
+  .vgrid{grid-template-columns:repeat(3,1fr);gap:12px 8px}
+  .vrow{padding:10px 8px}.vrow .vgrid{grid-template-columns:repeat(4,1fr);gap:6px}
+  .vrow .vname{display:none}.vrow .vsub{font-size:10px}
+  .vstamp{font-size:9px;padding:2px 6px;bottom:4px}.vnow{font-size:8px;padding:2px 5px}
+  .vbig b{font-size:44px}
+  .vchips{flex-wrap:nowrap;overflow-x:auto;margin:4px -14px 14px;padding:0 14px;scrollbar-width:none}.vchips::-webkit-scrollbar{display:none}.vchips .chip{flex:none;min-height:42px;font-size:14px;padding:0 13px}
+  .vtw .btn{padding:10px 12px;font-size:14px}
+  .vsheet{flex-direction:column;align-items:center}.vsimg{width:150px}.vsr{width:100%}.vsr h2{font-size:32px}
+}
+@media (max-width:720px){
+  .classbar button{flex-direction:column;gap:2px;font-size:11px;min-height:50px}
+  .classbar .dot{top:4px;right:calc(50% - 18px)}
+}
 
 /* inside the app: the app's own backdrop and top bar show around this page */
 html.embed{background:transparent}
