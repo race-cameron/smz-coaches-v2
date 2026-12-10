@@ -255,6 +255,7 @@ function moreView(c,complete,printWk){
     row('print','🖨️','Print cards','Every kid\'s card with the boxes earned so far.',printWk&&!complete?'PRINT WEEK':'')+
     row('wall','📺','Show everyone\'s cards','Put the whole class\'s cards up on the big screen.')+
     row('classdetails','✏️','Class details','Change the class name or age group.')+
+    row('recap','🎬','Season recap','A swipeable story of the season to show the class.',complete?'NEW':'',!complete)+
     row('nextprog','➡️','Start the next program',complete?'Every kid keeps their card, tier and boxes.':'Available after week 10.','',!complete)+
     `</div>`;
 }
@@ -284,7 +285,7 @@ function todayCards(c,wi,g){const gv=givenOf(c),wk=wi+1,gc=gameCardOf(c.weeks[wi
     ${gc?`<div class="tcard"><img src="${gc.img}" alt=""><span><small>Game card</small><b>${esc(gc.name)}</b><em>${gv[gc.id]?'✓ In the Collection · week '+gv[gc.id]:'Goes into the Collection when you finish the week'}</em></span></div>`:''}</div>`}
 function todayView(c,wi,done){
   if(done>=WEEKS){const lv=c.weeks.reduce((a,w)=>a+w.earned.length,0);return head('Today','This program is finished.')+`<div class="sec" style="text-align:center;padding:30px 18px"><div class="disp" style="font-size:clamp(44px,7vw,66px);color:var(--gold);line-height:1">Program complete!</div>
-    <div class="sum"><div><b>10</b><span>GAMES PLAYED</span></div><div><b>${lv}</b><span>LEVELS EARNED</span></div><div><b>${c.rankups||0}</b><span>RANK UPS</span></div></div></div>${pastWeeks(c)}<div class="mainact"><button class="btn" data-act="nextprog">Start the next program →</button></div>`}
+    <div class="sum"><div><b>10</b><span>GAMES PLAYED</span></div><div><b>${lv}</b><span>LEVELS EARNED</span></div><div><b>${c.rankups||0}</b><span>RANK UPS</span></div></div></div><div class="sec rcpromo"><div><b class="disp">Season recap</b><span>Show the class their season as a story: missions, powers and cards.</span></div><button class="btn" data-act="recap">🎬 Watch the recap</button></div>${pastWeeks(c)}<div class="mainact"><button class="btn" data-act="nextprog">Start the next program →</button></div>`}
   const w=c.weeks[wi],g=G[w.game];
   if(!g)return head('Today','Week '+(wi+1)+' of 10.')+`<div class="sec" style="text-align:center;padding:36px 18px"><div class="disp" style="font-size:36px">No game picked for week ${wi+1}</div><p class="muted">Pick one in the Season section.</p></div><div class="mainact"><button class="btn" data-act="editseason">Pick a game</button></div>`;
   const pc=PCOL[g.p],earned=new Set(w.earned);
@@ -526,6 +527,56 @@ let picCb=null;
 function pickPhoto(kid,cb){picCb={kid,cb};$('#file').value='';$('#file').click()}
 $('#file').addEventListener('change',e=>{const f=e.target.files[0];if(!f||!picCb)return;const r=new FileReader();r.onload=async()=>{const im=await loadImg(r.result);const s=Math.min(1,700/Math.max(im.naturalWidth,im.naturalHeight));const c=document.createElement('canvas');c.width=im.naturalWidth*s;c.height=im.naturalHeight*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);picCb.kid.photo=c.toDataURL('image/jpeg',.82);photoPut(picCb.kid.id,picCb.kid.photo);picCb.cb();picCb=null};r.readAsDataURL(f)});
 
+/* ───────── end-of-season recap: 3 chapters for the whole class ───────── */
+const RC_PORTRAIT=['img/home/guardian-hiro.jpg','img/home/guardian-picklefrog.jpg','img/home/guardian-master-commander.jpg','img/home/guardian-woodsy.jpg','img/home/guardian-serenity.jpg'];
+const RC_GUARD=['Hiro','Mrs. Picklefrog','Master Commander','Woodsy','Serenity'];
+function recapData(c){
+  const s=curSchool(),gv=givenOf(c),per=[0,0,0,0,0];let weeks=0;
+  c.weeks.forEach(w=>{const g=G[w.game];if(!w.done)return;weeks++;if(g&&g.p>=0)per[g.p]+=w.earned.length});
+  const cols=[0,1,2,3,4].map(p=>{const gl=VAULT.filter(v=>v.kind==='guardian'&&v.p===p&&gv[v.id]);
+    const games=[];c.weeks.forEach((w,i)=>{const g=G[w.game];if(w.done&&g&&g.p===p)games.push({id:w.game,wk:i+1,img:g.img||A.back,name:g.name})});
+    return {p,top:gl[gl.length-1]||null,games}});
+  return {school:s.name,cls:c.name,kids:c.kids.length,weeks,per,total:per.reduce((a,b)=>a+b,0),rank:c.rankups||0,cards:Object.keys(gv).filter(id=>VC[id]).length,cols,max:Math.max(...per,1)};
+}
+function recapChapter(d,i){
+  const bars=`<div class="rc-bars">${[0,1,2].map(j=>`<i>${j<i?'<b style="width:100%"></b>':j===i?'<b class="rc-fill"></b>':''}</i>`).join('')}</div>`;
+  if(i===0)return `<div class="rc-ch rc-c1">${bars}<img class="rc-logo" src="img/smz_logo.png" alt="Super Moverz"><div class="rc-collage">
+    ${[[1,'l'],[4,'r'],[2,'c'],[0,'bl'],[3,'br']].map(([p,pos],k)=>`<img class="rc-deal rc-p-${pos}" src="${RC_PORTRAIT[p]}" alt="${RC_GUARD[p]}" style="--pc:${PCOL[p]};animation-delay:${(0.15+k*0.18).toFixed(2)}s">`).join('')}</div>
+    <div class="rc-in rc-txt" style="animation-delay:1.1s"><div class="rc-eye">${esc(d.school)} · ${esc(d.cls)}</div><h2 class="disp">The Guardians called. ${d.kids} heroes answered.</h2><p>For ${d.weeks} weeks, our Super Moverz trained with the five Guardians to protect the crystals from the Void.</p></div></div>`;
+  if(i===1)return `<div class="rc-ch rc-c2">${bars}<div class="rc-big"><div class="rc-eye">TOGETHER WE EARNED</div><div class="disp rc-num" data-count="${d.total}">0</div><div class="disp rc-unit">power levels</div></div>
+    <div class="rc-rows">${POWERS.map((p,k)=>`<div class="rc-row" style="--pc:${PCOL[k]}"><i data-fill="${Math.round(d.per[k]/d.max*100)}"></i><img src="${A.icons[k]}" alt=""><span>${p.toUpperCase()}</span><b class="disp">+<em data-count="${d.per[k]}">0</em></b></div>`).join('')}</div>
+    <div class="rc-in rc-foot" style="animation-delay:2.2s">${d.rank?`And <b>${d.rank} Super Mover${d.rank>1?'z':''}</b> ranked up to a new tier!`:'Every level brings them closer to their next tier.'}</div></div>`;
+  const miss=d.cols.filter(c=>!c.top);
+  return `<div class="rc-ch rc-c3">${bars}<div class="rc-head"><div class="rc-eye" style="color:#c4b5fd">THE VOID WAS PUSHED BACK</div><div class="disp">${d.weeks} missions. ${d.cards} card${d.cards===1?'':'s'} collected.</div></div>
+    <div class="rc-legend"><b>BY POWER</b><span>Guardian on top · games below</span></div>
+    <div class="rc-cols">${d.cols.map((c,k)=>`<div class="rc-col rc-in" style="--pc:${PCOL[c.p]};animation-delay:${(0.2+k*0.15).toFixed(2)}s"><img class="rc-ic" src="${A.icons[c.p]}" alt="">
+      <div class="rc-g ${c.top?'':'locked'}"><img src="${c.top?c.top.img:A.back}" alt="${c.top?esc(c.top.name)+' '+c.top.lvl:'Not collected yet'}">${c.top?'':'<span class="rc-q">?</span>'}</div><hr>
+      ${c.games.length?c.games.map((g,j)=>`<div class="rc-gm rc-deal" style="animation-delay:${(0.9+k*0.12+j*0.25).toFixed(2)}s"><img src="${g.img}" alt="${esc(g.name)}"><span>WK ${g.wk}</span></div>`).join(''):'<div class="rc-none">No games</div>'}
+      <small>${POWERS[c.p].toUpperCase()}</small></div>`).join('')}</div>
+    <div class="rc-foot" style="color:#c4b5fd">${miss.length?`${RC_GUARD[miss[0].p]}'s card is still out there. Next season?`:`Every Guardian joined ${esc(d.cls)}!`}</div>
+    <div class="rc-foot" style="margin-top:4px">See you next season, Super Moverz!</div></div>`;
+}
+function seasonRecap(){
+  const c=curClass(),d=recapData(c);let i=0,raf=0,tx=null;
+  const o=document.createElement('div');o.className='recap';
+  o.innerHTML=`<div class="rc-stage"><div class="rc-phone" id="rc-phone"></div></div>
+    <button class="rc-x" data-rc="x" aria-label="Close">×</button><button class="rc-nav prev" data-rc="prev" aria-label="Previous chapter">‹</button><button class="rc-nav next" data-rc="next" aria-label="Next chapter">›</button>
+    <button class="rc-replay" data-rc="replay">↻ Replay</button><div class="rc-hint">Tap the right side for the next chapter</div>`;
+  const ph=o.querySelector('#rc-phone'),stage=o.querySelector('.rc-stage');
+  const fit=()=>{const s=Math.min((innerHeight-140)/760,(innerWidth-24)/360,1.5);stage.style.width=360*s+'px';stage.style.height=760*s+'px';ph.style.transform=`scale(${s})`};
+  const count=()=>{cancelAnimationFrame(raf);const t0=performance.now(),els=[...ph.querySelectorAll('[data-count]')],fills=[...ph.querySelectorAll('[data-fill]')];
+    const step=now=>{const t=Math.max(0,Math.min(1,(now-t0-500)/1800)),e=1-Math.pow(1-t,3);els.forEach(el=>el.textContent=Math.round(+el.dataset.count*e));fills.forEach(f=>f.style.width=(+f.dataset.fill*e)+'%');if(t<1)raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step)};
+  const show=()=>{ph.innerHTML=recapChapter(d,i);o.querySelector('.prev').disabled=i===0;o.querySelector('.next').disabled=i===2;count()};
+  const go=n=>{if(n<0||n>2)return;i=n;show()};
+  const close=()=>{cancelAnimationFrame(raf);removeEventListener('resize',fit);removeEventListener('keydown',key);o.remove()};
+  const key=e=>{if(e.key==='Escape')close();else if(e.key==='ArrowRight')go(i+1);else if(e.key==='ArrowLeft')go(i-1)};
+  o.addEventListener('click',e=>{const b=e.target.closest('[data-rc]');if(b){const a=b.dataset.rc;if(a==='x')close();else if(a==='prev')go(i-1);else if(a==='next')go(i+1);else show();return}
+    if(e.target.closest('.rc-phone')){const r=ph.getBoundingClientRect();go(e.clientX<r.left+r.width*.35?i-1:i+1);o.querySelector('.rc-hint').style.opacity=0}});
+  o.addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});
+  o.addEventListener('touchend',e=>{if(tx==null)return;const dx=e.changedTouches[0].clientX-tx;tx=null;if(Math.abs(dx)>50){e.preventDefault();go(dx<0?i+1:i-1)}});
+  addEventListener('resize',fit);addEventListener('keydown',key);document.body.appendChild(o);fit();show();
+}
+
 /* ───────── taps ───────── */
 document.addEventListener('input',e=>{if(e.target.id==='w-school')W.school=e.target.value;if(e.target.id==='w-cls')W.cls=e.target.value});
 document.addEventListener('click',e=>{
@@ -573,6 +624,7 @@ document.addEventListener('click',e=>{
     const gc=gameCardOf(w.game);let added=null;if(gc&&!givenOf(c)[gc.id]){givenOf(c)[gc.id]=done+1;added=gc}
     save();bonusPower=null;weekDone(c,done,g,w,added);}
   else if(d.act==='picday')picDay();
+  else if(d.act==='recap')seasonRecap();
   else if(d.act==='names')nameAll();
   else if(d.act==='print')printView();
   else if(d.act==='wall')cardWall();
