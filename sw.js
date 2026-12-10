@@ -11,7 +11,7 @@
  * - Bump CACHE_VERSION to force all clients to update on next visit
  */
 
-const CACHE_VERSION  = 'smz-v2-v33';
+const CACHE_VERSION  = 'smz-v2-v34';
 const DATA_CACHE     = 'smz-v2-data-v19';
 
 // ── App shell — cached on install ─────────────────────────────────
@@ -83,8 +83,8 @@ const SHELL_ASSETS = [
   './pages/crystals.js',
   './pages/programs.js',
   './programs.html',
-  './programs/programs.css?v=3',
-  './programs/programs.js?v=3',
+  './programs/programs.css?v=4',
+  './programs/programs.js?v=4',
   './power-crystals.html',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',

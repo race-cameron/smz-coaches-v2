@@ -527,3 +527,36 @@ button{font-family:inherit;cursor:pointer;color:inherit}
 html.embed{background:transparent}
 html.embed .bg-fill,html.embed .bg-photo,html.embed .bg-shade,html.embed .motes{display:none}
 .loading-msg{padding:80px 20px;text-align:center;font-family:'Bebas Neue';font-size:30px;letter-spacing:.06em;color:var(--gold-light)}
+
+/* names, editing a player, fixing past weeks */
+.pc.named{margin-bottom:18px}
+.pc .nm{position:absolute;left:0;right:0;top:calc(100% + 15px);font-size:13px;font-weight:700;color:#e2e8f0;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
+.wall .pc .nm{font-size:15px}
+.kidsheet .prow .pm{width:40px;height:40px;border-radius:11px;border:1px solid #ffffff33;background:#0b1527;color:#fff;font:800 22px 'DM Sans';line-height:1;flex:none;cursor:pointer}
+.kidsheet .prow .pm:not(:disabled):active{transform:scale(.92)}
+.kidsheet .prow .pm:disabled{opacity:.25}
+.kidsheet .prow .pm[data-d="1"]{border-color:var(--pcol);color:var(--pcol)}
+.kidsheet.editing .prow{gap:10px}
+.tierchips .chip{min-height:42px;font-size:14px}
+.tierask{margin-top:14px;padding:14px;border-radius:14px;border:1px solid rgba(250,204,21,.55);background:rgba(250,204,21,.1);display:flex;flex-direction:column;gap:4px}
+.tierask b{font-size:18px;color:var(--gold-light)}.tierask .row{margin-top:8px}
+.jhint{margin:-6px 4px 14px;color:var(--mut);font-size:14px;font-weight:600;text-align:center}
+.pwtop{display:flex;gap:18px;align-items:center}.pwcard{width:110px;border-radius:9px;box-shadow:0 8px 20px #000a}
+.pastrow{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.pwbtn{border:0;background:none;color:inherit;font:inherit;padding:0;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer}
+.pwbtn img,.pwbtn .noart{width:100%;aspect-ratio:620/825;object-fit:cover;border-radius:8px;box-shadow:0 0 0 2px var(--wc),0 6px 14px #0009}
+.pwbtn small{font-weight:800;letter-spacing:.08em;font-size:11px;color:var(--mut)}.pwbtn span{font-family:'Bebas Neue';font-size:18px;color:var(--gold);line-height:1}
+.namelist{display:flex;flex-direction:column;gap:8px}
+.nrow{position:relative;display:flex;align-items:center;gap:12px}
+.nrow .face{width:40px;aspect-ratio:750/1050;border-radius:5px;flex:none;background:#0b1527}
+.nrow .lnum{position:absolute;left:0;top:0;width:40px;height:100%;display:flex;align-items:center;justify-content:center;font-family:'Bebas Neue';font-size:20px;color:#fff;text-shadow:0 2px 6px #000;pointer-events:none}
+.nrow .nnum{display:none}
+.nrow .input{height:48px;font-size:18px}
+@media (max-width:720px){
+  .pastrow{grid-template-columns:repeat(5,1fr);gap:6px}.pwbtn small{font-size:9px}
+  .pwtop{gap:12px}.pwcard{width:72px}.pastwk h2{font-size:34px!important}
+  .kidsheet .big{grid-template-columns:1fr}.kidsheet .big img.face{max-width:220px;margin:0 auto;display:block}
+  .kidsheet .prow .name{width:auto;flex:1;font-size:12px}.kidsheet .prow .boxes i{width:28px;height:28px}
+  .tierchips{flex-wrap:wrap}.tierchips .chip{padding:0 11px;font-size:13px}
+  .pc .nm{font-size:11px;top:calc(100% + 14px)}
+}

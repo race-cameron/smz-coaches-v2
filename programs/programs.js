@@ -46,6 +46,7 @@ function save(){
   const text=JSON.stringify(S,(k,v)=>(k==='photo'&&IDB&&typeof v==='string'&&v.startsWith('data:'))?'idb':v);
   try{localStorage.setItem(KEY,text)}catch(e){toast('This device is out of room to save. Make a backup, then remove old programs.')}
 }
+function kname(k){return k.name&&k.name.trim()?k.name.trim():'Player '+k.num}
 function uid(){return Math.random().toString(36).slice(2,9)}
 let view={name:'home'};
 function go(v){view=v;render();window.scrollTo(0,0)}
@@ -136,7 +137,8 @@ function wizardView(){
   h+=`</div><div class="wiz-foot">${W.step?`<button class="ghost" data-wiz="-1">← Back</button>`:'<span></span>'}${W.step<3?`<button class="btn" data-wiz="1">Next →</button>`:`<button class="btn" data-act="finish">Start the program 🚀</button>`}</div>`;
   return `<div>${h}</div>`;
 }
-function kidTile(k,age,mode){return `<button class="pc" data-kidtap="${k.id}" data-mode="${mode}"><img class="face" data-kid="${k.id}" alt="Player ${k.num}">${k.photo?'':`<span class="num"><b>${k.num}</b><small>${mode==='wiz'?'TAP TO ADD PICTURE':'NO PICTURE YET'}</small></span>`}<span class="tag">${TIERS[k.tier].toUpperCase()}</span></button>`}
+function nm(k){return k.name&&k.name.trim()?`<span class="nm">${esc(k.name.trim())}</span>`:''}
+function kidTile(k,age,mode){return `<button class="pc ${k.name&&k.name.trim()?'named':''}" data-kidtap="${k.id}" data-mode="${mode}"><img class="face" data-kid="${k.id}" alt="${esc(kname(k))}">${k.photo?'':`<span class="num"><b>${k.num}</b><small>${mode==='wiz'?'TAP TO SET UP':'NO PICTURE YET'}</small></span>`}<span class="tag">${TIERS[k.tier].toUpperCase()}</span>${nm(k)}</button>`}
 // the wizard draws kid cards from W, not from a saved class
 const _paint=paintCards;paintCards=async function(root){if(view.name==='wizard'&&W){for(const im of (root||document).querySelectorAll('img[data-kid]')){const k=W.kids.find(x=>x.id===im.dataset.kid);if(k)im.src=await cardURL(k,W.age,.4)}return}return _paint(root)};
 
@@ -231,18 +233,19 @@ function strip10(c,wi,done){
 let LAYOUT='cards';try{LAYOUT=localStorage.getItem('smz-programs-layout')||'cards'}catch(e){}
 function viewSwitch(){return `<span class="viewsw" role="group" aria-label="Show as"><button class="${LAYOUT==='cards'?'on':''}" data-layout="cards"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="9" rx="1"/><rect x="13" y="4" width="7" height="9" rx="1"/><rect x="4" y="15" width="7" height="5" rx="1"/><rect x="13" y="15" width="7" height="5" rx="1"/></svg>Cards</button><button class="${LAYOUT==='list'?'on':''}" data-layout="list"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>List</button></span>`}
 function pdots(k){return `<span class="pdots" aria-label="${total(k)} of 15 boxes">${[0,1,2,3,4].map(p=>`<span style="--c:${PCOL[p]}">${[0,1,2].map(b=>`<i class="${b<k.scores[p]?'on':''}"></i>`).join('')}</span>`).join('')}</span>`}
-function kidRow(k,attr,tagText,cls,pc){return `<button class="lrow ${cls||''}" ${attr} style="--pc:${pc||'#facc15'}"><img class="face lthumb" data-kid="${k.id}" data-scale="0.18" alt="">${k.photo?'':`<span class="lnum">${k.num}</span>`}<span class="ltx"><b>Player ${k.num}</b><small>${TIERS[k.tier].toUpperCase()} · ${total(k)}/15</small></span>${pdots(k)}${tagText!=null?`<span class="tag">${tagText}</span>`:''}</button>`}
+function kidRow(k,attr,tagText,cls,pc){return `<button class="lrow ${cls||''}" ${attr} style="--pc:${pc||'#facc15'}"><img class="face lthumb" data-kid="${k.id}" data-scale="0.18" alt="">${k.photo?'':`<span class="lnum">${k.num}</span>`}<span class="ltx"><b>${esc(kname(k))}</b><small>${TIERS[k.tier].toUpperCase()} · ${total(k)}/15</small></span>${pdots(k)}${tagText!=null?`<span class="tag">${tagText}</span>`:''}</button>`}
 function head(title,line){return `<div class="sec-head"><h2 class="disp">${title}</h2><p>${line}</p></div>`}
 function seasonView(c,wi,done){
   if(view.edit)return `<div class="sec-head" style="display:flex;align-items:flex-end;justify-content:space-between;gap:12px"><div><h2 class="disp">Edit season</h2><p>Drag games onto the weeks. Two games for every power keeps the season balanced.</p></div><button class="btn" data-act="doneseason" style="flex:none">Done ✓</button></div><div class="sec">${curriculumEditor(c.weeks,done)}</div>`;
   const n=balance(c.weeks),ok=n.every(x=>x===2);
-  return head('Season','Your 10-week plan. Each game powers up one crystal.')+journeyMap(c,wi,done)+`<div class="sec"><div class="sec-title"><h3 class="disp">Power balance</h3><span class="muted">${ok?'Every power has 2 games ✓':'Aim for 2 games per power'}</span></div>${balanceHTML(c.weeks)}</div><div class="mainact"><button class="btn" data-act="editseason">✎ Edit season</button></div>`;
+  return head('Season','Your 10-week plan. Each game powers up one crystal.')+journeyMap(c,wi,done)+(done?`<p class="jhint">Tap a finished week to fix who earned it.</p>`:'')+`<div class="sec"><div class="sec-title"><h3 class="disp">Power balance</h3><span class="muted">${ok?'Every power has 2 games ✓':'Aim for 2 games per power'}</span></div>${balanceHTML(c.weeks)}</div><div class="mainact"><button class="btn" data-act="editseason">✎ Edit season</button></div>`;
 }
 function playersView(c,needPics){
   const miss=c.kids.filter(k=>!k.photo).length;
-  return head('Players','Every Super Mover\'s card. Tap a card to see their powers.')+
+  const named=c.kids.filter(k=>k.name&&k.name.trim()).length;
+  return head('Players','Every Super Mover\'s card. Tap a card to see or edit their powers.')+
     (needPics?`<div class="notice"><span style="font-size:24px">📸</span><b>${miss} card${miss>1?'s':''} still need${miss>1?'':'s'} a picture.</b></div>`:'')+
-    `<div class="sec-title" style="justify-content:flex-end">${viewSwitch()}</div>`+
+    `<div class="sec-title"><button class="chip" data-act="names">✎ ${named?'Edit names ('+named+'/'+c.kids.length+')':'Add names'}</button>${viewSwitch()}</div>`+
     (LAYOUT==='list'?`<div class="list">${c.kids.map(k=>kidRow(k,`data-kidtap="${k.id}" data-mode="view"`,null)).join('')}</div>`:`<div class="grid small">${c.kids.map(k=>kidTile(k,c.age,'view')).join('')}</div>`)+
     (miss?`<div class="mainact"><button class="btn" data-act="picday">📸 Add pictures</button></div>`:'');
 }
@@ -277,7 +280,7 @@ function journeyMap(c,wi,done){
 let bonusPower=null;
 function todayView(c,wi,done){
   if(done>=WEEKS){const lv=c.weeks.reduce((a,w)=>a+w.earned.length,0);return head('Today','This program is finished.')+`<div class="sec" style="text-align:center;padding:30px 18px"><div class="disp" style="font-size:clamp(44px,7vw,66px);color:var(--gold);line-height:1">Program complete!</div>
-    <div class="sum"><div><b>10</b><span>GAMES PLAYED</span></div><div><b>${lv}</b><span>LEVELS EARNED</span></div><div><b>${c.rankups||0}</b><span>RANK UPS</span></div></div></div>${strip10(c,wi,done)}<div class="mainact"><button class="btn" data-act="nextprog">Start the next program →</button></div>`}
+    <div class="sum"><div><b>10</b><span>GAMES PLAYED</span></div><div><b>${lv}</b><span>LEVELS EARNED</span></div><div><b>${c.rankups||0}</b><span>RANK UPS</span></div></div></div>${pastWeeks(c)}<div class="mainact"><button class="btn" data-act="nextprog">Start the next program →</button></div>`}
   const w=c.weeks[wi],g=G[w.game];
   if(!g)return head('Today','Week '+(wi+1)+' of 10.')+`<div class="sec" style="text-align:center;padding:36px 18px"><div class="disp" style="font-size:36px">No game picked for week ${wi+1}</div><p class="muted">Pick one in the Season section.</p></div><div class="mainact"><button class="btn" data-act="editseason">Pick a game</button></div>`;
   const pc=PCOL[g.p],earned=new Set(w.earned);
@@ -290,7 +293,7 @@ function todayView(c,wi,done){
     <div class="mini-act" style="margin-bottom:14px"><button class="chip" data-act="all">✓ Everyone earned it</button>${bonusPower===null?`<button class="chip" data-act="bonus-on">⭐ Give a bonus</button>`:`${POWERS.map((p,i)=>`<button class="chip ${bonusPower===i?'on':''}" data-bp="${i}"><img src="${A.icons[i]}" alt="">${p}</button>`).join('')}<button class="chip" data-act="bonus-off">Done</button>`}</div>
     ${bonusPower!==null?`<p class="muted" style="margin:-4px 0 12px">Bonus mode: pick a power, then tap a card.</p>`:''}
     ${LAYOUT==='list'?`<div class="list award" id="award-grid">${c.kids.map(k=>{const e=earned.has(k.id),full=k.scores[g.p]>=3&&!e;return kidRow(k,`data-award="${k.id}"`,e?'+1 '+POWERS[g.p].toUpperCase():full?'FULL':'TAP IF EARNED',(e?'earned':'')+' '+(full?'full':''),pc)}).join('')}</div>`
-    :`<div class="grid small" id="award-grid" style="--pc:${pc}">${c.kids.map(k=>{const full=k.scores[g.p]>=3&&!earned.has(k.id);return `<button class="pc ${earned.has(k.id)?'earned':''} ${full?'full':''}" data-award="${k.id}" style="--pc:${pc}"><img class="face" data-kid="${k.id}" alt="Player ${k.num}">${k.photo?'':`<span class="num"><b>${k.num}</b></span>`}<span class="tag">${earned.has(k.id)?'+1 '+POWERS[g.p].toUpperCase():full?'FULL':'TAP IF EARNED'}</span></button>`}).join('')}</div>`}</div>`;
+    :`<div class="grid small" id="award-grid" style="--pc:${pc}">${c.kids.map(k=>{const full=k.scores[g.p]>=3&&!earned.has(k.id);return `<button class="pc ${earned.has(k.id)?'earned':''} ${full?'full':''} ${k.name&&k.name.trim()?'named':''}" data-award="${k.id}" style="--pc:${pc}"><img class="face" data-kid="${k.id}" alt="${esc(kname(k))}">${k.photo?'':`<span class="num"><b>${k.num}</b></span>`}<span class="tag">${earned.has(k.id)?'+1 '+POWERS[g.p].toUpperCase():full?'FULL':'TAP IF EARNED'}</span>${nm(k)}</button>`}).join('')}</div>`}</div>`;
   h+=`<div class="mainact"><button class="btn" data-act="endweek">Finish week ${wi+1} →</button></div>`;
   return h;
 }
@@ -303,7 +306,7 @@ function bump(kid,p,d,isBonus){
 }
 async function award(kidId){
   const c=curClass(),done=c.weeks.filter(w=>w.done).length,w=c.weeks[done],g=G[w.game],kid=c.kids.find(k=>k.id===kidId);if(!g||!kid)return;
-  if(bonusPower!==null){const p=bonusPower;if(kid.bonus[p]){toast('Player '+kid.num+' already has their '+POWERS[p]+' bonus.');return}
+  if(bonusPower!==null){const p=bonusPower;if(kid.bonus[p]){toast(esc(kname(kid))+' already has their '+POWERS[p]+' bonus.');return}
     if(bump(kid,p,1,true)==='full'){toast(POWERS[p]+' is already full on this card.');return}save();await refreshKid(kid,p,'⭐');checkRank(kid);return}
   const i=w.earned.indexOf(kid.id);
   if(i>=0){w.earned.splice(i,1);bump(kid,g.p,-1);save();render();return}
@@ -324,26 +327,47 @@ async function refreshKid(kid,p,label){
 }
 async function checkRank(kid){
   if(total(kid)<15)return;const c=curClass();
-  if(kid.tier>=4){toast('Player '+kid.num+' has a full MASTER card! 🏆');return}
+  if(kid.tier>=4){toast(esc(kname(kid))+' has a full MASTER card! 🏆');return}
   const oldU=await cardURL(kid,c.age,.5);
   kid.tier++;kid.scores=[0,0,0,0,0];kid.bonus=[0,0,0,0,0];c.rankups=(c.rankups||0)+1;save();
   const newU=await cardURL(kid,c.age,.5);
   const o=document.createElement('div');o.className='rankup';
-  o.innerHTML=`<h2 class="disp">Rank up!</h2><div class="cards"><img class="old" src="${oldU}" alt=""><img class="new" src="${newU}" alt=""></div><div class="disp" style="font-size:36px">Player ${kid.num} is now a <span style="color:var(--gold)">${TIERS[kid.tier]}</span></div><button class="btn">Awesome!</button>`;
+  o.innerHTML=`<h2 class="disp">Rank up!</h2><div class="cards"><img class="old" src="${oldU}" alt=""><img class="new" src="${newU}" alt=""></div><div class="disp" style="font-size:36px">${esc(kname(kid))} is now a <span style="color:var(--gold)">${TIERS[kid.tier]}</span></div><button class="btn">Awesome!</button>`;
   o.querySelector('button').onclick=()=>{o.remove();render()};document.body.appendChild(o);
 }
 
-/* big card view */
-async function bigCard(kidId){
-  const c=curClass(),kid=c.kids.find(k=>k.id===kidId);const t=total(kid),next=TIERS[kid.tier+1];
-  const o=document.createElement('div');o.className='ov';
-  o.innerHTML=`<div class="box"><button class="x" data-x>×</button><div class="big"><img class="face" id="bigimg" alt=""><div>
-    <div class="eyebrow">${TIERS[kid.tier]} · ${AGES[c.age]}</div><h2 class="disp" style="margin:2px 0 10px;font-size:48px">Player ${kid.num}</h2>
-    ${POWERS.map((p,i)=>`<div class="prow" style="--pcol:${PCOL[i]}"><img src="${A.icons[i]}" alt=""><span class="name">${p.toUpperCase()}</span><span class="boxes">${[0,1,2].map(b=>`<i class="${b<kid.scores[i]?'on':''} ${kid.bonus[i]&&b===kid.scores[i]-1?'bonus':''}"></i>`).join('')}</span></div>`).join('')}
-    <div class="next-tier">${next?`<b>${t} of 15 boxes</b> · ${15-t} more to reach <span style="color:var(--gold)">${next}</span><div class="bar"><i style="width:${t/15*100}%"></i></div>`:`<b>Master tier</b> · the highest card there is.`}</div>
-    <div class="row" style="margin-top:16px"><button class="ghost" data-pic>${kid.photo?'Change picture':'Add picture'}</button>${kid.photo?'':''}</div></div></div></div>`;
-  o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-x]'))o.remove();else if(e.target.closest('[data-pic]')){o.remove();pickPhoto(kid,()=>{save();render()})}});
-  document.body.appendChild(o);$('#bigimg').src=await cardURL(kid,c.age,.6);
+/* a player's card: show it, or edit their name, tier and levels */
+function boxesHTML(kid,i){return [0,1,2].map(b=>`<i class="${b<kid.scores[i]?'on':''} ${kid.bonus&&kid.bonus[i]&&b===kid.scores[i]-1?'bonus':''}"></i>`).join('')}
+async function bigCard(kidId,startEdit){
+  const c=curClass(),kid=c.kids.find(k=>k.id===kidId);if(!kid.bonus)kid.bonus=[0,0,0,0,0];
+  const o=document.createElement('div');o.className='ov';let ed=!!startEdit,changedAny=false;
+  const draw=async()=>{const t=total(kid),next=TIERS[kid.tier+1];
+    o.innerHTML=`<div class="box kidsheet ${ed?'editing':''}"><button class="x" data-x>×</button><div class="big"><img class="face" id="bigimg" alt=""><div>
+    <div class="eyebrow">${TIERS[kid.tier]} · ${AGES[c.age]}${kid.name&&kid.name.trim()?' · Player '+kid.num:''}</div>
+    ${ed?`<div class="field" style="margin:6px 0 12px"><label>Name <span style="text-transform:none;letter-spacing:0;font-weight:600">(only shows in the app, never printed)</span></label><input class="input" id="ks-name" placeholder="Player ${kid.num}" value="${esc(kid.name||'')}" maxlength="24" autocomplete="off"></div>
+      <div class="field" style="margin-bottom:8px"><label>Tier</label><div class="chips tierchips">${TIERS.map((tn,i)=>`<button class="chip ${kid.tier===i?'on':''}" data-kt="${i}">${tn}</button>`).join('')}</div></div>`
+      :`<h2 class="disp" style="margin:2px 0 10px;font-size:48px">${esc(kname(kid))}</h2>`}
+    ${POWERS.map((p,i)=>`<div class="prow" style="--pcol:${PCOL[i]}"><img src="${A.icons[i]}" alt=""><span class="name">${p.toUpperCase()}</span>${ed?`<button class="pm" data-kp="${i}" data-d="-1" ${kid.scores[i]?'':'disabled'} aria-label="Take away a ${p} box">−</button>`:''}<span class="boxes">${boxesHTML(kid,i)}</span>${ed?`<button class="pm" data-kp="${i}" data-d="1" ${kid.scores[i]>=3?'disabled':''} aria-label="Add a ${p} box">+</button>`:''}</div>`).join('')}
+    <div class="next-tier">${next?`<b>${t} of 15 boxes</b> · ${t>=15?'card is full':(15-t)+' more to reach <span style="color:var(--gold)">'+next+'</span>'}<div class="bar"><i style="width:${t/15*100}%"></i></div>`:`<b>Master tier</b> · the highest card there is. ${t} of 15 boxes.`}</div>
+    ${ed&&t>=15&&next?`<div class="tierask"><b>${esc(kname(kid))}'s card is full!</b><span>Tier up to ${next} now?</span><div class="row"><button class="btn" data-tup>Tier up now ⬆</button><button class="ghost" data-tnot>Not yet</button></div></div>`:''}
+    <div class="row" style="margin-top:16px">${ed?`<button class="btn" data-ksdone>Done ✓</button>`:`<button class="btn" data-ksedit>✎ Edit name &amp; levels</button><button class="ghost" data-pic>${kid.photo?'Change picture':'Add picture'}</button>`}</div></div></div></div>`;
+    o.querySelector('#bigimg').src=await cardURL(kid,c.age,.6)};
+  const close=()=>{o.remove();if(changedAny){save();render()}};
+  o.addEventListener('input',e=>{if(e.target.id==='ks-name'){kid.name=e.target.value.trim();changedAny=true;save()}});
+  o.addEventListener('click',async e=>{
+    if(e.target===o||e.target.closest('[data-x]')){close();return}
+    const b=e.target.closest('button');if(!b)return;const dd=b.dataset;
+    if(dd.ksedit!==undefined){ed=true;await draw();const n=o.querySelector('#ks-name');n&&n.focus({preventScroll:true});return}
+    if(dd.ksdone!==undefined){ed=false;save();await draw();toast('Saved.');return}
+    if(dd.pic!==undefined){o.remove();pickPhoto(kid,()=>{save();render()});return}
+    if(dd.kt!==undefined){kid.tier=+dd.kt;changedAny=true;save();await draw();return}
+    if(dd.kp!==undefined){const p=+dd.kp,d=+dd.d;
+      if(d>0){if(kid.scores[p]>=3)return;kid.scores[p]++}else{if(!kid.scores[p])return;kid.scores[p]--;kid.bonus[p]=0}
+      changedAny=true;save();const st=o.scrollTop;await draw();o.scrollTop=st;return}
+    if(dd.tup!==undefined){o.remove();save();await checkRank(kid);return}
+    if(dd.tnot!==undefined){const st=o.scrollTop;o.querySelector('.tierask').remove();toast('OK. The card stays full until you tier them up.');o.scrollTop=st;return}
+  });
+  document.body.appendChild(o);await draw();
 }
 function showClass(){
   const c=curClass(),w=c.weeks[c.weeks.filter(w=>w.done).length],g=G[w.game];const o=document.createElement('div');o.className='ov';o.style.alignItems='center';
@@ -399,23 +423,52 @@ function weekDone(c,i,g,w){
     <div style="margin-top:20px"><button class="btn" data-x>See the map →</button></div></div>`;
   o.addEventListener('click',e=>{if(e.target.closest('[data-x]')){o.remove();render();window.scrollTo({top:0,behavior:'smooth'})}});document.body.appendChild(o);
 }
-/* looking back at a finished week */
+/* a finished week: fix who earned it, any time (even after the program ends) */
 function weekRecap(i){
-  const c=curClass(),w=c.weeks[i],g=G[w.game];const o=document.createElement('div');o.className='ov';
-  o.innerHTML=`<div class="box" style="max-width:760px"><button class="x" data-x>×</button><div class="eyebrow" style="color:${PCOL[g.p]}">Week ${i+1} · finished</div><h2 class="disp" style="margin:2px 0 8px;font-size:44px">${esc(g.name)}</h2>
-    <span class="power-pill" style="--hc:${PCOL[g.p]}"><img src="${A.icons[g.p]}" alt="">${w.earned.length} OF ${c.kids.length} EARNED +1 ${POWERS[g.p].toUpperCase()}</span>
-    <div class="mini">${w.earned.map(id=>`<img data-kid="${id}" data-scale="0.25" alt="">`).join('')||'<p class="muted">Nobody was marked this week.</p>'}</div></div>`;
-  o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-x]'))o.remove()});document.body.appendChild(o);paintCards(o);
+  const c=curClass(),w=c.weeks[i],g=G[w.game];if(!g){toast('No game was set for week '+(i+1)+'.');return}
+  const o=document.createElement('div');o.className='ov';const pc=PCOL[g.p];
+  const draw=()=>{const earned=new Set(w.earned),st=o.scrollTop;
+    const tiles=LAYOUT==='list'?`<div class="list award">${c.kids.map(k=>{const e=earned.has(k.id),full=k.scores[g.p]>=3&&!e;return kidRow(k,`data-pw="${k.id}"`,e?'+1 '+POWERS[g.p].toUpperCase():full?'FULL':'TAP TO ADD',(e?'earned':'')+' '+(full?'full':''),pc)}).join('')}</div>`
+      :`<div class="grid small">${c.kids.map(k=>{const e=earned.has(k.id),full=k.scores[g.p]>=3&&!e;return `<button class="pc ${e?'earned':''} ${full?'full':''} ${k.name&&k.name.trim()?'named':''}" data-pw="${k.id}" style="--pc:${pc}"><img class="face" data-kid="${k.id}" alt="${esc(kname(k))}">${k.photo?'':`<span class="num"><b>${k.num}</b></span>`}<span class="tag">${e?'+1 '+POWERS[g.p].toUpperCase():full?'FULL':'TAP TO ADD'}</span>${nm(k)}</button>`}).join('')}</div>`;
+    o.innerHTML=`<div class="box pastwk" style="max-width:1000px"><button class="x" data-x>×</button>
+      <div class="pwtop"><div>${g.img?`<img class="pwcard" src="${g.img}" alt="">`:''}</div><div><div class="eyebrow" style="color:${pc}">Week ${i+1} · finished</div><h2 class="disp" style="margin:2px 0 6px;font-size:44px;line-height:1">${esc(g.name)}</h2>
+      <span class="power-pill" style="--hc:${pc}"><img src="${A.icons[g.p]}" alt="">+1 ${POWERS[g.p].toUpperCase()}</span>
+      <p class="muted" style="margin:10px 0 0">Forgot to mark someone? Tap their card to add or take away this week's level.</p></div></div>
+      <div class="sec-title" style="margin-top:16px"><span class="count">${earned.size} / ${c.kids.length} earned</span><span class="row" style="gap:8px"><button class="chip" data-pwall>✓ Everyone earned it</button></span></div>
+      ${tiles}<div style="text-align:center;margin-top:22px"><button class="btn" data-x>Done ✓</button></div></div>`;
+    paintCards(o);o.scrollTop=st};
+  o.addEventListener('click',async e=>{
+    if(e.target===o||e.target.closest('[data-x]')){o.remove();render();return}
+    if(e.target.closest('[data-pwall]')){const ranks=[];c.kids.forEach(k=>{if(!w.earned.includes(k.id)&&k.scores[g.p]<3){bump(k,g.p,1);w.earned.push(k.id);if(total(k)>=15)ranks.push(k)}});save();draw();for(const k of ranks)await checkRank(k);return}
+    const t=e.target.closest('[data-pw]');if(!t)return;const kid=c.kids.find(k=>k.id===t.dataset.pw);const j=w.earned.indexOf(kid.id);
+    if(j>=0){w.earned.splice(j,1);bump(kid,g.p,-1);save();draw();return}
+    if(kid.scores[g.p]>=3){toast(POWERS[g.p]+' is already full on '+esc(kname(kid))+'\'s card.');return}
+    bump(kid,g.p,1);w.earned.push(kid.id);save();draw();toast('+1 '+POWERS[g.p]+' for '+esc(kname(kid))+' · week '+(i+1));if(total(kid)>=15)await checkRank(kid);
+  });
+  document.body.appendChild(o);draw();
+}
+/* past weeks as a row of game cards (used when the program is complete) */
+function pastWeeks(c){return `<div class="sec"><div class="sec-title"><div><h3 class="disp">Fix a past week</h3><span class="muted">Forgot to give levels? Tap the week.</span></div></div><div class="pastrow">${c.weeks.map((w,i)=>{const g=G[w.game];return `<button class="pwbtn" data-node="${i}" style="--wc:${g?PCOL[g.p]:'#666'}">${g?gameArt(w.game):`<img src="${A.back}" alt="">`}<small>WEEK ${i+1}</small><span>${w.earned.length}/${c.kids.length}</span></button>`}).join('')}</div></div>`}
+/* quick naming: every player in one list */
+function nameAll(){
+  const c=curClass();const o=document.createElement('div');o.className='ov';
+  o.innerHTML=`<div class="box" style="max-width:640px"><button class="x" data-x>×</button><div class="eyebrow">${esc(c.name)}</div><h2 class="disp" style="margin:2px 0 4px;font-size:44px">Player names</h2><p class="muted" style="margin:0 0 14px">Names only show in the app. They're never printed on the cards.</p>
+    <div class="namelist">${c.kids.map(k=>`<label class="nrow"><img class="face" data-kid="${k.id}" data-scale="0.18" alt="">${k.photo?'':`<span class="lnum">${k.num}</span>`}<span class="nnum">${k.num}</span><input class="input" data-nm="${k.id}" placeholder="Player ${k.num}" value="${esc(k.name||'')}" maxlength="24" autocomplete="off" enterkeyhint="next"></label>`).join('')}</div>
+    <div style="text-align:center;margin-top:18px"><button class="btn" data-x>Done ✓</button></div></div>`;
+  o.addEventListener('input',e=>{const id=e.target.dataset.nm;if(!id)return;const k=c.kids.find(x=>x.id===id);k.name=e.target.value.trim();save()});
+  o.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.nm){e.preventDefault();const all=[...o.querySelectorAll('[data-nm]')],n=all[all.indexOf(e.target)+1];n?n.focus():e.target.blur()}});
+  o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-x]')){o.remove();render();const n=c.kids.filter(k=>k.name).length;if(n)toast(n+' of '+c.kids.length+' players named.')}});
+  document.body.appendChild(o);paintCards(o);
 }
 /* picture day: go through every card without a picture */
 function picDay(){
   const c=curClass();let list=c.kids.filter(k=>!k.photo);if(!list.length){toast('Every card already has a picture. 📸');return}
   let i=0;const o=document.createElement('div');o.className='ov center';document.body.appendChild(o);
   async function show(){if(i>=list.length){o.innerHTML=`<div class="box picday" style="max-width:520px"><div class="disp" style="font-size:50px;color:var(--gold)">All done! 📸</div><p class="muted">Every card has its picture.</p><button class="btn" data-x>Back to class</button></div>`;return}
-    const k=list[i];o.innerHTML=`<div class="box picday" style="max-width:560px"><div class="eyebrow">Picture day · ${i+1} of ${list.length}</div><div class="prog-dots">${list.map((_,j)=>`<i class="${j<i?'on':j===i?'cur':''}"></i>`).join('')}</div><img id="pd-img" alt="Player ${k.num}"><div class="disp" style="font-size:40px;line-height:1">Player ${k.num}</div>
+    const k=list[i];o.innerHTML=`<div class="box picday" style="max-width:560px"><div class="eyebrow">Picture day · ${i+1} of ${list.length}</div><div class="prog-dots">${list.map((_,j)=>`<i class="${j<i?'on':j===i?'cur':''}"></i>`).join('')}</div><img id="pd-img" alt=""><div class="disp" style="font-size:40px;line-height:1">${esc(kname(k))}</div>
       <div class="row" style="justify-content:center"><button class="btn" data-pp>📷 Take or choose picture</button><button class="ghost" data-skip>Skip</button></div><button class="ghost" data-x style="min-height:40px">Finish later</button></div>`;
     o.querySelector('#pd-img').src=await cardURL(k,c.age,.45)}
-  o.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.x!==undefined){o.remove();render()}else if(b.dataset.skip!==undefined){i++;show()}else if(b.dataset.pp!==undefined){const k=list[i];pickPhoto(k,async()=>{save();o.querySelector('#pd-img').src=await cardURL(k,c.age,.45);toast('Player '+k.num+' looks awesome!');setTimeout(()=>{i++;show()},900)})}});
+  o.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.x!==undefined){o.remove();render()}else if(b.dataset.skip!==undefined){i++;show()}else if(b.dataset.pp!==undefined){const k=list[i];pickPhoto(k,async()=>{save();o.querySelector('#pd-img').src=await cardURL(k,c.age,.45);toast(esc(kname(k))+' looks awesome!');setTimeout(()=>{i++;show()},900)})}});
   show();
 }
 /* print week: the whole class as it will print */
@@ -442,7 +495,7 @@ function marks(pdf){pdf.setDrawColor(0,0,0);pdf.setLineWidth(0.004);const mk=0.1
 function cardWall(){
   const c=curClass();const o=document.createElement('div');o.className='wall';
   o.innerHTML=`<button class="x" data-x>×</button><div class="eyebrow" style="text-align:center">${esc(curSchool().name)} · ${esc(c.name)}</div><h2 class="disp">Our Super Moverz</h2>
-    <div class="grid">${c.kids.map((k,i)=>`<button class="pc" data-big="${k.id}" style="--dl:${(i*0.06).toFixed(2)}s"><img class="face" data-kid="${k.id}" data-scale="0.45" alt="">${k.photo?'':`<span class="num"><b>${k.num}</b></span>`}<span class="tag">${TIERS[k.tier].toUpperCase()} · ${total(k)}/15</span></button>`).join('')}</div>`;
+    <div class="grid">${c.kids.map((k,i)=>`<button class="pc" data-big="${k.id}" style="--dl:${(i*0.06).toFixed(2)}s"><img class="face" data-kid="${k.id}" data-scale="0.45" alt="">${k.photo?'':`<span class="num"><b>${k.num}</b></span>`}<span class="tag">${TIERS[k.tier].toUpperCase()} · ${total(k)}/15</span>${nm(k)}</button>`).join('')}</div>`;
   o.addEventListener('click',e=>{if(e.target.closest('[data-x]'))o.remove();else{const b=e.target.closest('[data-big]');if(b)bigCard(b.dataset.big)}});
   document.body.appendChild(o);paintCards(o);
 }
@@ -504,6 +557,7 @@ document.addEventListener('click',e=>{
   else if(d.bp!==undefined){bonusPower=+d.bp;render()}
   else if(d.act==='endweek'){const c=curClass(),done=c.weeks.filter(w=>w.done).length,w=c.weeks[done],g=G[w.game];w.done=true;save();bonusPower=null;weekDone(c,done,g,w);}
   else if(d.act==='picday')picDay();
+  else if(d.act==='names')nameAll();
   else if(d.act==='print')printView();
   else if(d.act==='wall')cardWall();
   else if(d.act==='nextprog')nextProgram();
@@ -516,9 +570,11 @@ document.addEventListener('click',e=>{
 function tierOrPhoto(k){
   const o=document.createElement('div');o.className='ov';o.style.alignItems='center';
   o.innerHTML=`<div class="box" style="max-width:520px"><button class="x" data-x>×</button><div class="eyebrow">Player ${k.num}</div><h2 class="disp" style="margin:2px 0 14px;font-size:38px">Set up this card</h2>
+    <div class="field"><label>Name <span style="text-transform:none;letter-spacing:0;font-weight:600">(optional · only shows in the app)</span></label><input class="input" id="to-name" placeholder="Player ${k.num}" value="${esc(k.name||'')}" maxlength="24"></div>
     <div class="field"><label>Current tier</label><div class="chips">${TIERS.map((t,i)=>`<button class="chip ${k.tier===i?'on':''}" data-tier="${i}">${t}</button>`).join('')}</div></div>
     <div class="row"><button class="btn" data-pic>📷 ${k.photo?'Change picture':'Add picture'}</button>${k.photo?'<button class="ghost" data-nopic>Remove picture</button>':''}</div></div>`;
-  o.addEventListener('click',e=>{const b=e.target.closest('[data-tier],[data-pic],[data-nopic],[data-x]');if(e.target===o||(b&&b.dataset.x!==undefined)){o.remove();return}if(!b)return;
+  o.addEventListener('input',e=>{if(e.target.id==='to-name')k.name=e.target.value.trim()});
+  o.addEventListener('click',e=>{const b=e.target.closest('[data-tier],[data-pic],[data-nopic],[data-x]');if(e.target===o||(b&&b.dataset.x!==undefined)){o.remove();render();return}if(!b)return;
     if(b.dataset.tier!==undefined){k.tier=+b.dataset.tier;o.remove();render()}else if(b.dataset.pic!==undefined){o.remove();pickPhoto(k,render)}else if(b.dataset.nopic!==undefined){k.photo=null;photoDel(k.id);o.remove();render()}});
   document.body.appendChild(o);
 }
