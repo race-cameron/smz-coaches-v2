@@ -512,3 +512,10 @@ async function init() {
 
 // Start the app when DOM is ready
 document.addEventListener('DOMContentLoaded', init);
+
+// Programs page asks for the whole screen while the season recap is open
+window.addEventListener('message', e => {
+  if (e.origin !== location.origin || !e.data || e.data.smz !== 'recap') return;
+  document.body.classList.toggle('recap-open', !!e.data.open);
+});
+window.addEventListener('hashchange', () => document.body.classList.remove('recap-open'));

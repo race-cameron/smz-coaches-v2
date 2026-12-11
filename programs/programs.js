@@ -588,27 +588,29 @@ function recapPowerUp(d,bars,wide){
     <img class="rc-plogo" src="img/smz_logo.png" alt="Super Moverz"><div class="rc-puw"><div class="rc-pu disp">POWER UP!</div></div></div>
     <div class="rc-in rc-pfoot" style="animation-delay:2s"><b>See you next season, Super Moverz!</b><span>${esc(d.school)} · ${esc(d.cls)}</span></div></div>`;
 }
+function tellShell(open){try{if(window.parent!==window)window.parent.postMessage({smz:'recap',open},location.origin)}catch(e){}}
 function seasonRecap(){
   const c=curClass(),d=recapData(c);let i=0,raf=0,tx=null;
   const o=document.createElement('div');o.className='recap';
   o.innerHTML=`<div class="rc-stage"><div class="rc-phone" id="rc-phone"></div></div>
-    <button class="rc-x" data-rc="x" aria-label="Close">×</button><button class="rc-nav prev" data-rc="prev" aria-label="Previous chapter">‹</button><button class="rc-nav next" data-rc="next" aria-label="Next chapter">›</button>
-    <button class="rc-replay" data-rc="replay">↻ Replay</button><div class="rc-hint">Tap the right side for the next chapter</div>`;
+    <button class="rc-x" data-rc="x" aria-label="Close recap">×</button><button class="rc-nav prev" data-rc="prev" aria-label="Previous chapter">‹</button><button class="rc-nav next" data-rc="next" aria-label="Next chapter">›</button>
+    <button class="rc-replay" data-rc="replay" aria-label="Replay this chapter">↻ <span>Replay</span></button><div class="rc-hint">Tap the right side for the next chapter</div>`;
   const ph=o.querySelector('#rc-phone'),stage=o.querySelector('.rc-stage');let wide=null;
-  const fit=()=>{const w=innerWidth>=760&&innerWidth/innerHeight>=1.05,W=w?1280:360,H=w?800:760;
-    const s=Math.min((innerHeight-140)/H,(innerWidth-(w?150:24))/W,w?1.6:1.5);stage.style.width=W*s+'px';stage.style.height=H*s+'px';ph.style.transform=`scale(${s})`;
+  const fit=()=>{const w=innerWidth>=760&&innerWidth/innerHeight>=1.05,full=!w&&innerWidth<600;o.classList.toggle('full',full);
+    if(full){const s=Math.min(innerWidth/360,innerHeight/800);stage.style.width=innerWidth+'px';stage.style.height=innerHeight+'px';ph.style.width=innerWidth/s+'px';ph.style.height=innerHeight/s+'px';ph.style.transform=`scale(${s})`}
+    else{const W=w?1280:360,H=w?800:760,s=Math.min((innerHeight-140)/H,(innerWidth-(w?150:24))/W,w?1.6:1.5);ph.style.width='';ph.style.height='';stage.style.width=W*s+'px';stage.style.height=H*s+'px';ph.style.transform=`scale(${s})`}
     if(w!==wide){wide=w;ph.classList.toggle('wide',w);o.classList.toggle('wide',w);if(ph.innerHTML)show()}};
   const count=()=>{cancelAnimationFrame(raf);const t0=performance.now(),els=[...ph.querySelectorAll('[data-count]')],fills=[...ph.querySelectorAll('[data-fill]')];
     const step=now=>{const t=Math.max(0,Math.min(1,(now-t0-500)/1800)),e=1-Math.pow(1-t,3);els.forEach(el=>el.textContent=Math.round(+el.dataset.count*e));fills.forEach(f=>f.style.width=(+f.dataset.fill*e)+'%');if(t<1)raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step)};
   const show=()=>{ph.innerHTML=recapChapter(d,i,wide);o.querySelector('.prev').disabled=i===0;o.querySelector('.next').disabled=i===4;count()};
   const go=n=>{if(n<0||n>4)return;i=n;show()};
-  const close=()=>{cancelAnimationFrame(raf);removeEventListener('resize',fit);removeEventListener('keydown',key);o.remove()};
+  const close=()=>{tellShell(false);cancelAnimationFrame(raf);removeEventListener('resize',fit);removeEventListener('keydown',key);o.remove()};
   const key=e=>{if(e.key==='Escape')close();else if(e.key==='ArrowRight')go(i+1);else if(e.key==='ArrowLeft')go(i-1)};
   o.addEventListener('click',e=>{const b=e.target.closest('[data-rc]');if(b){const a=b.dataset.rc;if(a==='x')close();else if(a==='prev')go(i-1);else if(a==='next')go(i+1);else show();return}
     if(e.target.closest('.rc-phone')){const r=ph.getBoundingClientRect();go(e.clientX<r.left+r.width*(wide?.3:.35)?i-1:i+1);o.querySelector('.rc-hint').style.opacity=0}});
   o.addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});
   o.addEventListener('touchend',e=>{if(tx==null)return;const dx=e.changedTouches[0].clientX-tx;tx=null;if(Math.abs(dx)>50){e.preventDefault();go(dx<0?i+1:i-1)}});
-  addEventListener('resize',fit);addEventListener('keydown',key);document.body.appendChild(o);fit();show();
+  addEventListener('resize',fit);addEventListener('keydown',key);document.body.appendChild(o);tellShell(true);fit();show();setTimeout(fit,120);
 }
 
 /* ───────── taps ───────── */
